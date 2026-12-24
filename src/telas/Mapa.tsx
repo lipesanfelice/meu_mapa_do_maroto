@@ -11,19 +11,19 @@ import { BotaoRedondo } from '../desenho/BotaoRedondo'
 import { IconeAjustes, IconeLupa } from '../desenho/icones'
 import { MarcaDaPessoa } from '../desenho/Pegadas'
 import { TerrenoVazio } from '../desenho/TerrenoVazio'
+import { temaDaCasa } from '../epoca/epoca'
 import { FolhaDoMapa, type Foco } from '../mapa/FolhaDoMapa'
-import type { Pessoa } from '../mapa/Gente'
 import { podeDesenhar, useNuvem } from '../nuvem/nuvem'
+import { usePortaria } from '../portaria/portaria'
+import { visitasNoMapa } from '../portaria/regras'
 import { estouNoComodo, useAgora, usePresencas } from '../presenca/presenca'
-import { descrever, retratar, type Retrato } from '../presenca/regras'
 import { tocar } from '../som/sons'
-import type { AndarId, Comodo, ComodoId, DadosDaCasa, Morador, MoradorId } from '../tipos'
+import type { AndarId, Comodo, ComodoId, DadosDaCasa, MoradorId } from '../tipos'
 import { explicar, ondeEsta } from '../vivo/animais'
-import { descreverCeu } from '../vivo/ceu'
-import { CREDITO } from '../vivo/clima'
 import { comNomesMagicos } from '../vivo/nomes'
 import { abrirVivo, useCeu, useVivo } from '../vivo/vivo'
 import { Abrindo } from './Abrindo'
+import { Andares, Clima, naLista, paraOMapa, type NaLista } from './partesDoMapa'
 import { Esperando } from './moradores/MinhaPresenca'
 import { Erro, usePedido } from './moradores/partes'
 
@@ -49,13 +49,6 @@ export function Mapa() {
   )
 }
 
-interface NaLista {
-  morador: Morador
-  retrato: Retrato
-  /** "Cozinha", "fora de casa", "visto por último há 40 min: Sala"… */
-  texto: string
-}
-
 const NENHUM: never[] = []
 
 function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
@@ -69,9 +62,11 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
   const [seguido, setSeguido] = useState<MoradorId | null>(null)
   const [foco, setFoco] = useState<Foco | null>(null)
   const [recadoSobre, setRecadoSobre] = useRecado<MoradorId>()
-  const { parado, vivo, nomesMagicos } = useAjustes()
+  const { parado, vivo, nomesMagicos, epoca } = useAjustes()
   const ceu = useCeu(agora, vivo)
   const { animais } = useVivo()
+  const { visitas, tema: escolha } = usePortaria()
+  const tema = epoca ? temaDaCasa(escolha, agora) : null
   const [animalId, setAnimalId] = useState<string>()
   const batizada = useMemo(() => (nomesMagicos ? comNomesMagicos(dados) : dados), [dados, nomesMagicos])
   const correio = useCorreio()
@@ -83,15 +78,10 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
   const escolhido = comodosDo(dados, andar.id).find((q) => q.id === comodoId)
   const nomeDo = (id: ComodoId) => dados.comodos.find((c) => c.id === id)?.nome
 
-  const lista: NaLista[] = (casa?.moradores ?? []).map((morador) => {
-    const p = de(morador.id)
-    return { morador, retrato: retratar(p, agora), texto: descrever(p, nomeDo, agora) }
-  })
-  const pessoas: Pessoa[] = lista.map(({ morador, retrato: r }) => ({
-    morador,
-    alvo: { id: morador.id, onde: r.situacao === 'fora' ? 'fora' : r.comodoId, atual: r.comodoId ? r.comodoAtual : r.atual },
-    vistoEm: r.desde,
-  }))
+  const lista: NaLista[] = [
+    ...(casa?.moradores ?? []).map((morador) => naLista({ morador, presenca: de(morador.id) }, nomeDo, agora)),
+    ...visitasNoMapa(visitas, agora).map((v) => naLista(v, nomeDo, agora)),
+  ]
   const em = (c: Comodo) => lista.filter((q) => q.retrato.comodoId === c.id)
 
   const irPara = useCallback((id: AndarId) => {
@@ -153,15 +143,13 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
         ) : (
           <p className="mapa__sozinho">A sua casa, como está no editor. <Link to="/moradores">Convide quem mora com você</Link> para ver as pessoas aqui.</p>
         )}
-        {vivo && ceu.cidade && ceu.tempo && (
-          <p className="clima"><span>{descreverCeu(ceu.cidade.nome, ceu.tempo, ceu.graus)}</span> <a href={CREDITO} target="_blank" rel="noreferrer">Open-Meteo.com</a></p>
-        )}
+        {vivo && <Clima ceu={ceu} tema={tema} />}
       </div>
       <FolhaDoMapa
         dados={batizada}
         andarId={andar.id}
         nomeDoAndar={andar.nome}
-        pessoas={pessoas}
+        pessoas={lista.map(paraOMapa)}
         escolhe={!!casa}
         comodoId={comodoId}
         aoEscolher={(id) => {
@@ -172,6 +160,7 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
         selos={selos}
         voos={correio.voos}
         ceu={vivo ? ceu : null}
+        tema={tema}
         animais={vivo ? animais : NENHUM}
         animalId={animal?.id}
         aoTocarAnimal={(id) => setAnimalId(id === animalId ? undefined : id)}
@@ -180,19 +169,7 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
         seguido={seguido}
         aoTrocarDeAndar={irPara}
       >
-        {andares.length > 1 && (
-          <div className="etiquetas mapa__andares sobre-o-mapa" role="group" aria-label="Andar">
-            {andares.map((a) => {
-              const n = comodosDo(dados, a.id).flatMap(em).filter((g) => g.retrato.comodoAtual).length
-              return (
-                <button key={a.id} type="button" className="etiqueta" aria-pressed={a.id === andar.id} onClick={() => irPara(a.id)}>
-                  {a.nome}
-                  {n > 0 && <span className="mapa__conta"><span aria-hidden="true">{n}</span><span className="so-leitor">, {n === 1 ? '1 pessoa' : `${n} pessoas`}</span></span>}
-                </button>
-              )
-            })}
-          </div>
-        )}
+        <Andares andares={andares} atual={andar.id} dados={dados} lista={lista} aoIr={irPara} />
         <div className="mapa__recado">
           <div className={sobre || animal ? 'sobre-o-mapa' : undefined}>
             <p role="status">
@@ -200,7 +177,7 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
               {animal && <span>{explicar(animal, !!ondeEsta(animal, dados.comodos, agora)?.posto, agora)}</span>}
             </p>
             {animal && <button type="button" className="mapa__mudar" onClick={() => abrirVivo({ qual: 'animal', id: animal.id })}>Mudar</button>}
-            {outro && !animal && (
+            {outro && !outro.visita && !animal && (
               <button type="button" onClick={() => abrirCorreio({ qual: 'coruja', para: outro.morador.id })}><IconeCoruja />Mandar coruja</button>
             )}
           </div>

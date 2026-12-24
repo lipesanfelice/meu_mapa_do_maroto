@@ -11,6 +11,7 @@ import './estilos/moradores.css'
 import './estilos/mapa.css'
 import './estilos/correio.css'
 import './estilos/vivo.css'
+import './estilos/fora.css'
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>

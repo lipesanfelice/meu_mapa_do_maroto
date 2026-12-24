@@ -10,6 +10,7 @@ import {
 import { useAgora, usePresencas } from '../../presenca/presenca'
 import { descrever } from '../../presenca/regras'
 import { BlocoDoCeu, BlocoDosAnimais } from '../../vivo/Gavetas'
+import { BlocoDaEpoca, BlocoDasVisitas, BlocoDosQuadros } from '../../portaria/Blocos'
 import { Convites } from './Convites'
 import { Localizacao } from './Localizacao'
 import { MinhaPresenca } from './MinhaPresenca'
@@ -63,7 +64,7 @@ export function Casa({ casa }: { casa: CasaCompartilhada }) {
                 {m.id !== casa.eu.id && souDono && (
                   <Confirmar
                     rotulo="Remover"
-                    explicacao={`${m.nome} para de ver a casa agora, e os links de convite abertos são cancelados.`}
+                    explicacao={`${m.nome} para de ver a casa agora, e os convites, os links e as visitas abertas são cancelados.`}
                     sim={`Remover ${m.nome}`}
                     aoConfirmar={() => removerMorador(m.id)}
                   />
@@ -74,7 +75,9 @@ export function Casa({ casa }: { casa: CasaCompartilhada }) {
         </section>
         <BlocoDosAnimais />
         {souDono && <BlocoDoCeu />}
+        {souDono && <BlocoDaEpoca />}
         {souDono && <Convites key={casa.id} />}
+        <BlocoDasVisitas key={`v${casa.id}`} dono={souDono} casa={casa.nome} />
         {souDono && (
           <section className="bloco">
             <h2>Etiquetas dos cômodos</h2>
@@ -88,6 +91,7 @@ export function Casa({ casa }: { casa: CasaCompartilhada }) {
         {sobrando && <PlantaSobrando comodos={sobrando.comodos.length} />}
         <MinhaPresenca />
         <Localizacao />
+        <BlocoDosQuadros key={`q${casa.id}`} dono={souDono} />
         <section className="bloco">
           <h2>Sua conta</h2>
           <button type="button" className="ligacao" onClick={() => setOutra(true)}>Criar outra casa</button>

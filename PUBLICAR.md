@@ -16,9 +16,9 @@ abaixo. Depois de instalar o app e imprimir etiquetas, mudar dá trabalho.
 
 ## 1. Ter o Supabase pronto
 
-Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. Os **quatro** arquivos SQL do passo 2
+Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. Os **cinco** arquivos SQL do passo 2
 precisam ter sido rodados: sem o segundo, o mapa não mostra ninguém, sem o terceiro não
-há coruja, sino nem selos, e sem o quarto não há cidade no céu nem animais.
+há coruja, sino nem selos, sem o quarto não há cidade no céu nem animais, e sem o quinto não há quadro nem visitas.
 
 ## 2. Dar ao GitHub os dois valores do Supabase
 
@@ -85,12 +85,33 @@ por esta lista em um Android, um iPhone e um computador:
 - [ ] Tocar o sino e pôr um selo em uma porta.
 - [ ] Em **Moradores → Céu da casa**, escolher a cidade, e comparar o tempo com a janela.
 - [ ] Pôr um animal no mapa e tocar nele.
+- [ ] Criar um link de visita de 3 horas, abrir em um celular sem conta e encerrar pela sua.
+- [ ] Ligar o quadro no tablet (abaixo), esperar a tela não apagar, desligar o Wi-Fi e religar.
+- [ ] Ficar invisível e ver o nome sumir do quadro.
 - [ ] Ligar a localização em **Moradores** e marcar "Estou em casa agora".
 
 ## 8. Imprimir as etiquetas
 
 Só agora, com o endereço definitivo no ar: o QR code contém o endereço. Veja o passo 8 do
 [SUPABASE.md](SUPABASE.md).
+
+## 9. Pôr o quadro na parede (opcional)
+
+Precisa do quinto arquivo SQL do [SUPABASE.md](SUPABASE.md). O tablet **não** entra na sua conta.
+
+1. Quer o app instalado no tablet? Instale antes (passo 6): o app instalado e o navegador
+   guardam acessos separados.
+2. No seu celular, em **Moradores → Quadro na parede**, dê um nome e toque em **Criar quadro**.
+3. No tablet, aponte a câmera para o código. Ele abre no navegador. Para usar o app instalado,
+   copie o endereço que abriu (sem tocar em "Ligar o quadro"), abra o app, vá em **Moradores →
+   Abrir um quadro** e cole.
+4. Toque em **Ligar o quadro**. O link serve uma vez, por 1 hora.
+5. Deixe o tablet na tomada.
+
+- **A tela apaga?** O app pede para ela ficar acesa, mas nem todo aparelho deixa. No iPad, o app
+  instalado precisa do iPadOS 18.4 ou mais novo. Se não der, aumente o tempo nos ajustes de tela.
+- **Para ninguém sair do quadro:** use o "Acesso Guiado" do iPad ou o "Fixar app" do Android.
+- **Para desligar de longe:** **Moradores → Quadro na parede → Desligar**. Vale na hora.
 
 ## Se algo não funcionar
 

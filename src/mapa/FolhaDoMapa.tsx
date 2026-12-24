@@ -11,6 +11,8 @@ import { BotaoRedondo } from '../desenho/BotaoRedondo'
 import { RosaDosVentos } from '../desenho/RosaDosVentos'
 import { useTamanho } from '../desenho/useTamanho'
 import { IconeMais, IconeMenos, IconeVerTudo } from '../editor/icones'
+import { ArvoreDeNatal, Festa, NeveDeEnfeite } from '../epoca/Festa'
+import { nevaDeEnfeite, type Tema } from '../epoca/epoca'
 import { ancorar, paraTela, type Vista } from '../editor/vista'
 import { PlantaDoAndar } from '../planta/PlantaDoAndar'
 import { PEGADA_NA_TELA, nomeNoComodo } from '../planta/nome'
@@ -47,6 +49,10 @@ interface Props {
   voos: Voo[]
   /** null com o mapa vivo desligado: nem céu, nem velas, nem reações. */
   ceu: OCeu | null
+  /** Enfeites de época. Independem do mapa vivo. */
+  tema: Tema | null
+  /** No quadro da parede a casa fica sempre inteira: sem zoom, sem arrastar e sem botões. */
+  fixo?: boolean
   animais: Animal[]
   animalId?: string
   aoTocarAnimal: (id: string) => void
@@ -60,7 +66,7 @@ interface Props {
 }
 
 /** A planta de um andar com as pessoas em cima, que dá para aproximar e deslizar. */
-export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, comodoId, aoEscolher, aoTocarPessoa, selos, voos, ceu, animais, animalId, aoTocarAnimal, arranjo, foco, seguido, aoTrocarDeAndar, children }: Props) {
+export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, comodoId, aoEscolher, aoTocarPessoa, selos, voos, ceu, tema, fixo, animais, animalId, aoTocarAnimal, arranjo, foco, seguido, aoTrocarDeAndar, children }: Props) {
   const [svg, { largura, altura }] = useTamanho<SVGSVGElement>()
   const moldura = useRef<HTMLDivElement>(null)
   const comodos = comodosDo(dados, andarId)
@@ -70,7 +76,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
 
   const posicoes = useRef<NaTela>(new Map())
   const bichosNaTela = useRef<BichosNaTela>(new Map())
-  const quieto = useDescanso()
+  const quieto = useDescanso(60_000, fixo ? JSON.stringify(pessoas.map((p) => p.alvo)) : undefined)
   useEffect(abrirCeu, [])
   const tocar = (cm: Ponto) => {
     if (!escolhe) return
@@ -87,7 +93,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
   // Celular deitado: os botões vão para os lados, e a casa fica com a altura toda.
   const baixa = altura > 0 && altura < 330 && largura > altura * 1.25
   const { vista, inteira, afastada, acompanhar, zoom, voar, ver, gestos } = useFolha({
-    svg, largura, altura, casa, aoTocar: tocar, margens: baixa ? { cima: 16, baixo: 16, lados: 118 } : { cima: varios ? 66 : 18, baixo: 62, lados: 18 },
+    svg, largura, altura, casa, aoTocar: tocar, margens: baixa ? { cima: 16, baixo: 16, lados: 118 } : { cima: varios ? 66 : tema ? 34 : 18, baixo: fixo ? 26 : 62, lados: tema ? 26 : 18 },
   })
   const tamanho = limitar(PEGADA_NA_TELA / inteira.escala, 40, 130)
 
@@ -115,8 +121,13 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
   const dormindo = useMemo(() => selos.filter((s) => s.tipo === 'dormindo').map((s) => s.comodoId), [selos])
   const fase = ceu?.fase
   const luz = useMemo(
-    () => fase && <Clarao dados={dados} andarId={andarId} acesos={acesos} fase={fase} tamanho={tamanho} />,
-    [dados, andarId, acesos, fase, tamanho],
+    () => (
+      <>
+        {fase && <Clarao dados={dados} andarId={andarId} acesos={acesos} fase={fase} tamanho={tamanho} />}
+        {tema && <ArvoreDeNatal dados={dados} andarId={andarId} tamanho={tamanho} />}
+      </>
+    ),
+    [dados, andarId, acesos, fase, tema, tamanho],
   )
   const [tapados, setTapados] = useState<Caixa[]>([])
   const medirBotoes = useCallback(() => {
@@ -154,14 +165,15 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
 
   const noPapel = `scale(${vista.escala}) translate(${-vista.x} ${-vista.y})`
   return (
-    <div ref={moldura} className={`mapa__folha${baixa ? ' mapa__folha--baixa' : ''}`} data-quieto={quieto} onKeyDown={aoTeclar}>
+    <div ref={moldura} className={`mapa__folha${baixa ? ' mapa__folha--baixa' : ''}`} data-quieto={quieto} onKeyDown={fixo ? undefined : aoTeclar}>
       {ceu && largura > 0 && <Ceu largura={Math.round(largura)} altura={Math.round(altura)} fase={ceu.fase} tempo={ceu.tempo} sul={(ceu.cidade?.latitude ?? -1) < 0} dia={Math.floor(Date.now() / DIA) * DIA} />}
+      {nevaDeEnfeite(tema, ceu?.tempo ?? null) && <NeveDeEnfeite />}
       <svg
         ref={svg}
         className="mapa__planta"
         role={escolhe ? 'group' : 'img'}
         aria-label={`Planta: ${nomeDoAndar}`}
-        {...gestos}
+        {...(fixo ? {} : gestos)}
       >
         {largura > 0 && (
           <>
@@ -169,6 +181,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
               <g transform={noPapel}>
                 <PlantaDoAndar dados={dados} andarId={andarId} escala={vista.escala} luz={luz} />
                 {ceu && <Luzes dados={dados} andarId={andarId} acesos={acesos} comodoId={comodoId} dormindo={dormindo} fase={ceu.fase} tamanho={tamanho} />}
+                {tema && <Festa dados={dados} andarId={andarId} tamanho={tamanho} />}
               </g>
             </TintaSurgindo>
             <g transform={noPapel}><SelosNoMapa lugares={lugares} escala={vista.escala} /></g>
@@ -210,11 +223,11 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
         <circle className="mapa__medalha" r={84} opacity={afastada && ceu?.fase !== 'noite' ? 0 : 0.88} />
         <g className="mapa__ponteiro"><RosaDosVentos /></g>
       </svg>
-      <div className="mapa__zoom sobre-o-mapa">
+      {!fixo && <div className="mapa__zoom sobre-o-mapa">
         <BotaoRedondo nome="Afastar" aoTocar={() => zoom(1 / 1.5)}><IconeMenos /></BotaoRedondo>
         <BotaoRedondo nome="Aproximar" aoTocar={() => zoom(1.5)}><IconeMais /></BotaoRedondo>
         <BotaoRedondo nome="Ver a casa toda" desligado={afastada} aoTocar={() => voar(null)}><IconeVerTudo /></BotaoRedondo>
-      </div>
+      </div>}
       {children}
     </div>
   )

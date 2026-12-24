@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { mancha, sorteio } from '../desenho/traco'
 import { Traco } from '../desenho/Traco'
 import { atualizar, useNuvem } from '../nuvem/nuvem'
@@ -40,7 +41,14 @@ export function Moradores() {
       ) : trocandoSenha ? (
         <SenhaNova />
       ) : conta === 'fora' ? (
-        <Entrada />
+        <>
+          <Entrada />
+          {/* No app instalado não há barra de endereço: o tablet chega ao quadro por aqui. */}
+          <div className="ligacoes-soltas">
+            <p>Este aparelho vai ficar na parede? Ele não precisa de conta.</p>
+            <Link className="ligacao" to="/quadro">Abrir um quadro</Link>
+          </div>
+        </>
       ) : casa && casas ? (
         <Casa key={casa.id} casa={casa} />
       ) : casas ? (

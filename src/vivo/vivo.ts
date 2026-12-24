@@ -23,6 +23,9 @@ export interface Enfeites {
   animais: Animal[]
 }
 
+export const mesmaCidade = (a: Cidade | null, b: Cidade | null) =>
+  a?.nome === b?.nome && a?.latitude === b?.latitude && a?.longitude === b?.longitude
+
 interface Estado extends Enfeites {
   clima: Leitura | null
 }
@@ -67,11 +70,9 @@ async function ler() {
   try {
     const novo = await banco.lerEnfeites(casa.id)
     if (casaAberta !== casa.id) return
-    const mesma = novo.cidade?.nome === estado.cidade?.nome && novo.cidade?.latitude === estado.cidade?.latitude && novo.cidade?.longitude === estado.cidade?.longitude
+    const mesma = mesmaCidade(novo.cidade, estado.cidade)
     mudar({ ...novo, ...(!mesma && { clima: null }) })
-    if (mesma) return
-    tentou = 0
-    void olharOCeu()
+    if (!mesma) daCasa.mudouACidade()
   } catch {
     /* sem rede, ou sem o quarto SQL: fica o que já se sabia */
   }
@@ -93,27 +94,6 @@ const LER_A_CADA = 30 * MINUTO
 /** Depois disto, o tempo lido não vale mais; a hora do sol, sim. */
 const VALE = 3 * 60 * MINUTO
 
-/** Quantos mapas estão na tela pedindo o céu. */
-let olhando = 0
-let tentou = 0
-
-async function olharOCeu() {
-  const { cidade, clima } = estado
-  const agora = Date.now()
-  if (!cidade || !olhando || document.visibilityState !== 'visible') return
-  if (clima && agora - clima.lidoEm < LER_A_CADA) return
-  // Se falhou, espera um pouco: o serviço é grátis e de todos.
-  if (agora - tentou < 2 * MINUTO) return
-  tentou = agora
-  try {
-    const novo = await lerClima(cidade)
-    if (estado.cidade === cidade) mudar({ clima: novo })
-  } catch {
-    /* sem tempo novo, o céu segue o relógio */
-  }
-}
-document.addEventListener('visibilitychange', () => void olharOCeu())
-
 export interface Ceu {
   fase: Fase
   /** null: sem cidade, ou sem notícia recente. */
@@ -122,26 +102,63 @@ export interface Ceu {
   cidade: Cidade | null
 }
 
-/** `ligado`: false com o mapa vivo desligado. Aí ninguém pergunta nada ao Open-Meteo. */
+/** Quem lê o tempo de uma cidade. A casa aberta tem um; o quadro e a visita, outro. */
+export function criarCeu(ler: () => { cidade: Cidade | null; clima: Leitura | null }, guardar: (clima: Leitura) => void) {
+  /** Quantos mapas estão na tela pedindo o céu. */
+  let olhando = 0
+  let tentou = 0
+
+  async function olhar() {
+    const { cidade, clima } = ler()
+    const agora = Date.now()
+    if (!cidade || !olhando || document.visibilityState !== 'visible') return
+    if (clima && agora - clima.lidoEm < LER_A_CADA) return
+    // Se falhou, espera um pouco: o serviço é grátis e de todos.
+    if (agora - tentou < 2 * MINUTO) return
+    tentou = agora
+    try {
+      const novo = await lerClima(cidade)
+      if (mesmaCidade(ler().cidade, cidade)) guardar(novo)
+    } catch {
+      /* sem tempo novo, o céu segue o relógio */
+    }
+  }
+  document.addEventListener('visibilitychange', () => void olhar())
+
+  return {
+    mudouACidade() {
+      tentou = 0
+      void olhar()
+    },
+    /** `ligado`: false com o mapa vivo desligado. Aí ninguém pergunta nada ao Open-Meteo. */
+    useCeu(agora: number, ligado: boolean, cidade: Cidade | null, clima: Leitura | null): Ceu {
+      const lugar = cidade && `${cidade.latitude},${cidade.longitude}`
+      useEffect(() => {
+        if (!ligado) return
+        olhando++
+        void olhar()
+        const t = setInterval(() => void olhar(), 5 * MINUTO)
+        return () => {
+          olhando--
+          clearInterval(t)
+        }
+      }, [ligado, lugar])
+      const vale = clima && agora - clima.lidoEm < VALE
+      return {
+        fase: faseDo(agora, clima ?? solDoRelogio(agora)),
+        tempo: vale ? tempoDo(clima.codigo) : null,
+        graus: clima?.graus ?? 0,
+        cidade,
+      }
+    },
+  }
+}
+
+const daCasa = criarCeu(() => estado, (clima) => mudar({ clima }))
+
 export function useCeu(agora: number, ligado: boolean): Ceu {
   const { cidade, clima } = useVivo()
-  useEffect(() => {
-    if (!ligado) return
-    olhando++
-    void olharOCeu()
-    const t = setInterval(() => void olharOCeu(), 5 * MINUTO)
-    return () => {
-      olhando--
-      clearInterval(t)
-    }
-  }, [ligado, cidade])
-  const vale = clima && agora - clima.lidoEm < VALE
-  return {
-    fase: faseDo(agora, clima ?? solDoRelogio(agora)),
-    tempo: vale ? tempoDo(clima.codigo) : null,
-    graus: clima?.graus ?? 0,
-    cidade,
-  }
+  return daCasa.useCeu(agora, ligado, cidade, clima)
 }
 
 /* ---- O que as telas pedem ---- */

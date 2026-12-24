@@ -9,7 +9,7 @@ antes de começar uma etapa e atualize ao terminar.
 ```bash
 npm install
 npm run dev      # desenvolvimento
-npm test         # testes do traço, da planta, do salvamento, da presença, do mapa, do correio e dos enfeites
+npm test         # testes do traço, da planta, do salvamento, da presença, do mapa, do correio, dos enfeites e das visitas
 npm run test:banco   # regras de acesso, contra um Supabase local (veja SUPABASE.md)
 npm run build    # confere os tipos e gera dist/
 ```
@@ -28,6 +28,8 @@ Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
 | Presença | toque no mapa, QR code ou NFC por cômodo, e GPS só para "em casa" ou "fora" |
 | Comunicação | coruja, sino da casa e selos nas portas, ao vivo |
 | Mapa vivo | céu, velas, reações, nomes mágicos e animais; falta conferir o Open-Meteo de verdade |
+| Quadro e visitas | prontos; falta conferir em um tablet de verdade |
+| Enfeites de época | Natal, pelo calendário ou por escolha do dono |
 | Notificações | prontas; o envio por Google e Apple ainda não foi testado de verdade |
 | Instalar (PWA) | pronto; conferido no Chromium, falta conferir em aparelhos de verdade |
 | Publicação | fluxo manual para o GitHub Pages, em `.github/workflows/publicar.yml` |
@@ -81,13 +83,15 @@ src/
   som/           sons feitos por código
   correio/       coruja, sino, selos e notificações: regras, estado, desenhos e gavetas
   vivo/          céu, velas, reações, nomes mágicos e animais
+  epoca/         temas de época: calendário, lugares dos enfeites e desenhos
+  portaria/      quem olha de fora: o que os moradores veem, e o quadro ou a visita
   editor/        gestos, vista (zoom), alvos de toque e gavetas
   presenca/      quem está onde: leituras, regras, fila sem internet e sensores
   nuvem/         Supabase: cliente, consultas, sincronia da planta e estado ao vivo
   abertura/      cálculo da tinta (tinta.ts) e animação (Abertura.tsx)
-  telas/         Casca (borda e navegação), as quatro telas e o convite
+  telas/         Casca (borda e navegação), as quatro telas, o convite, o quadro e a visita
   telas/moradores/  formulários e blocos da tela Moradores
-  estilos/       tokens.css, base.css, telas.css, editor.css, mapa.css, correio.css, vivo.css, moradores.css, fontes.css
+  estilos/       tokens.css, base.css, telas.css, editor.css, mapa.css, correio.css, vivo.css, fora.css, moradores.css, fontes.css
 public/
   sw.js                 guarda o app no aparelho, para abrir sem internet, e recebe as notificações
   manifesto.webmanifest nome, ícones e atalhos do app instalado
@@ -206,6 +210,7 @@ Ficam em `localStorage` (`mapa-da-casa:ajustes`) e valem só no aparelho.
 - **Sons** começam desligados e são sintetizados na hora (`som/sons.ts`), sem arquivos.
 - **Mapa vivo** e **Nomes mágicos** começam ligados. Desligar o primeiro tira céu, velas,
   reações e animais, e o aparelho deixa de perguntar o tempo.
+- **Enfeites de época** começam ligados e não dependem do mapa vivo.
 - **Notificações** têm escolhas próprias, também por aparelho (veja "Comunicação").
 
 ## Casa compartilhada
@@ -225,7 +230,11 @@ O passo a passo para configurar está em `SUPABASE.md`.
 | Tocar o sino, pôr selo | não | sim | sim |
 | Trocar ou tirar um selo | não | só o que pôs | qualquer um |
 | Pôr, mudar e tirar animais | não | sim | sim |
-| Escolher a cidade e os nomes mágicos | não | não | sim |
+| Escolher a cidade, os nomes mágicos e o tema | não | não | sim |
+| Ver quem visita e quais quadros há | não | sim | sim |
+| Criar e encerrar visitas e quadros | não | não | sim |
+
+Quem olha de fora (quadro ou visita) não entra nesta tabela: veja "Quadro e visitas".
 
 - **Ao criar uma tabela nova:** ligue o RLS, tire as permissões padrão, conceda só
   o necessário a `authenticated` e acrescente a tabela ao teste de isolamento. Um
@@ -241,7 +250,7 @@ O passo a passo para configurar está em `SUPABASE.md`.
 - **A casa nunca fica sem dono:** se ele sai, passa para quem mora há mais tempo. Se
   não sobra ninguém, a casa é apagada com a planta. A tela avisa antes.
 - **O tempo real só traz o assunto** ("planta", "membros", "presencas",
-  "correio", "enfeites"), nunca o
+  "correio", "enfeites", "portaria"), nunca o
   conteúdo. A cada aviso o app lê de novo, passando pelas regras. O canal
   `casa:<id>` é privado, e só o banco fala nele.
 - **Nunca se grava por cima sem saber:** cada gravação da planta diz a versão que
@@ -381,6 +390,48 @@ escritos por funções. Sem o quarto SQL, o resto do app funciona igual.
 - **Animação sem fim precisa de `animation: none`** em `[data-movimento='parado']`: a regra
   geral só a encurta, e ela viraria um pisca-pisca.
 
+## Quadro e visitas
+
+Fica em `src/portaria/`: `portaria.ts` é o lado de quem mora, `fora.ts` o de quem olha. As
+telas são `#/quadro` e `#/visita`, sem a navegação da casa.
+
+- **Quem olha de fora não é morador e não tem conta.** Assim, nenhuma regra das outras tabelas
+  precisou mudar. O aparelho sorteia um segredo de 256 bits; o banco guarda só o resumo.
+- **Uma função só mostra a casa: `ler_de_fora`.** Tudo o que se vê de fora está escrito nela.
+  Ao acrescentar algo ao mapa, decida ali se quadro e visita devem ver. Um teste confere os
+  campos.
+- **Invisível não vem nem com o nome**, igual a quem está sem informação. Nada de corujas, sino,
+  convites, papéis ou autores de selos.
+- **A visita vê menos que o quadro:** só quem está em casa, com notícia de até 30 minutos. Que a
+  casa está vazia, ou desde quando, não se conta a quem tem um link.
+- **A visita só muda uma coisa:** onde ela mesma aparece. No mapa, a faixa dela diz "visita".
+- **Prazos:** o link de visita vale de 1 hora a 7 dias, para várias pessoas, e a visita acaba com
+  ele. O do quadro vale 1 hora e serve uma vez; o quadro, até o dono desligar.
+- **Limites:** 5 quadros, 20 visitas e 10 links abertos por casa.
+- **Encerrar vale na hora**, pelo tempo real ou, no pior caso, em 1 minuto. O aparelho apaga o
+  segredo e o que mostrava. Remover um morador encerra as visitas; se o dono sai, também os
+  quadros, que podem estar em aparelhos dele.
+- **Todo morador vê** quais visitas e quadros há: ninguém é olhado sem saber.
+- **Nada da casa é guardado no aparelho de fora**, só o segredo. Sem internet, o que já estava na
+  tela continua, com a hora da última notícia.
+- **Reconexão:** o relógio de `fora.ts` lê a cada minuto; se falhar, tenta em 3, 6, 12, 25 e 60
+  segundos. O tempo real só apressa. O canal `olhar:<id>` diz apenas "mudou".
+- **Tela ligada e tela cheia** (`telaLigada.ts`) só onde o navegador deixa; senão, o quadro avisa.
+  Às 4 h ele recarrega, para pegar versões novas, menos em tela cheia, que só volta com um toque.
+- **O quadro não tem gestos:** a casa fica inteira, os andares com gente se revezam a cada 20
+  segundos e os botões somem depois de 12.
+
+## Enfeites de época
+
+Em `src/epoca/`. O tema é da casa (tabela `epocas`; sem linha, segue o calendário), e cada aparelho
+pode desligar. **Para criar outro:** acrescente-o a `EPOCAS`, desenhe-o em `Festa.tsx` e inclua o
+nome na regra da tabela.
+
+- **Natal** (1º de dezembro a 6 de janeiro): neve caindo atrás da planta e acumulada nas paredes de
+  cima, varal de luzes em volta da casa, guirlanda na porta da rua e árvore na primeira sala.
+- Com chuva ou neve de verdade no céu, a neve de enfeite não cai. Quando cai, a linha do tempo diz
+  que é enfeite.
+
 ## Modelo de dados
 
 Definido e comentado em `src/tipos/index.ts`.
@@ -420,11 +471,8 @@ O dono pediu a ampliação abaixo em três etapas, **uma por vez**. Ao fim de ca
 os testes, atualizar este arquivo, dizer como testar e **esperar o OK dele**.
 
 1. **Comunicação:** feita e aprovada. Falta conferir em aparelhos de verdade.
-2. **Mapa vivo:** feita, esperando o OK.
-3. **Casa completa:** modo quadro para tablet na parede (tela cheia, só leitura, tela sempre
-   ligada quando der, reconexão, acesso que o dono revoga); visitantes com convite que
-   expira sozinho, sem recados nem configurações; temas de época, começando pelo Natal, com
-   neve e luzes.
+2. **Mapa vivo:** feita e aprovada.
+3. **Casa completa:** quadro, visitas e Natal. Feita, esperando o OK.
 
 Valem para todas: invisível não aparece em lugar nenhum, nem no quadro; permissões no banco;
 limite de avisos repetidos; dá para desligar animações e sons; cuidado com a bateria; nada
@@ -435,6 +483,8 @@ sensores, se fizerem falta.
 
 ## Em aberto
 
+- **Quadro em tablet de verdade:** tela ligada, tela cheia e dias seguidos aberto só foram
+  conferidos no Chromium.
 - **O Open-Meteo de verdade** ainda não foi chamado: nos testes, a resposta é simulada.
 - **Notificações de verdade** nunca passaram pelo Google ou pela Apple: nos testes, a cifra
   é aberta e conferida, e a entrega ao aparelho é simulada no Chromium.

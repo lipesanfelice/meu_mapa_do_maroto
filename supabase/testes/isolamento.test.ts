@@ -122,7 +122,7 @@ describe('quem é de outra casa', () => {
 
 test('sem login, nada abre', async () => {
   const v = visitante()
-  for (const tabela of ['casas', 'plantas', 'membros', 'presencas', 'convites', 'etiquetas', 'recados', 'avisos', 'selos', 'aparelhos', 'chaves_de_aviso']) {
+  for (const tabela of ['casas', 'plantas', 'membros', 'presencas', 'convites', 'etiquetas', 'recados', 'avisos', 'selos', 'aparelhos', 'chaves_de_aviso', 'ceus', 'animais', 'links_de_fora', 'olhares', 'epocas']) {
     expect((await v.from(tabela).select('*')).error?.code, tabela).toBe('42501')
   }
   expect((await v.rpc('ver_convite', { p_segredo: await convite(ana, casa) })).error?.code).toBe('42501')
@@ -334,5 +334,7 @@ test('toda tabela pública tem RLS, e o visitante sem login não tem permissão 
   expect(sql(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity`)).toBe('')
   expect(sql(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm')
     and has_any_column_privilege('anon', oid, 'select, insert, update')`)).toBe('')
-  expect(sql(`select proname from pg_proc where pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('anon', oid, 'execute')`)).toBe('')
+  expect(sql(`select proname from pg_proc where pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('anon', oid, 'execute') order by 1`))
+    // As portas do quadro e das visitas: cada uma exige um segredo (fora.test.ts).
+    .toBe(['entrar_de_fora', 'ler_de_fora', 'marcar_visita', 'olhar_aberto', 'sair_de_fora', 'ver_link_de_fora'].join('\n'))
 })

@@ -18,6 +18,8 @@ export interface Pessoa {
   alvo: Alvo
   /** De quando é a última notícia, se ela já ficou velha. */
   vistoEm: number | null
+  /** Vai na faixa, ao lado do nome: "visita". */
+  nota?: string
 }
 
 interface Props {
@@ -83,8 +85,8 @@ export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, 
     return p.x > area.x - 10 && p.y > area.y - 10 && p.x < area.x + area.l + 10 && p.y < area.y + area.a + 10
   }
   const faixas = aqui.filter(visivel).map((f): Faixa & { figura: Figura; texto: string; nota: string } => {
-    const { morador, vistoEm } = quem.get(f.id)!
-    const nota = !f.atual && vistoEm ? haQuanto(vistoEm, agora) : ''
+    const { morador, vistoEm, nota: propria = '' } = quem.get(f.id)!
+    const nota = !f.atual && vistoEm ? haQuanto(vistoEm, agora) : propria
     const { texto, l } = larguraDe(morador.nome, nota)
     return { id: f.id, ancora: paraTela(vista, f.ponto), raio: f.lado * aumento * 0.5 * vista.escala, l, a: ALTURA, andando: f.andando, desce: f.andando && Math.cos((f.angulo * Math.PI) / 180) < -0.35, figura: f, texto, nota }
   })

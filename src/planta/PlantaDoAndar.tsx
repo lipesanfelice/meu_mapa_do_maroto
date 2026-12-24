@@ -101,7 +101,7 @@ const Chao = memo(function Chao({ comodo, fio }: { comodo: Comodo; fio: number }
 })
 
 /** Tira da parede os vãos das portas. */
-function trechosCheios(parede: Parede, portas: Porta[]): [number, number][] {
+export function trechosCheios(parede: Parede, portas: Porta[]): [number, number][] {
   const vaos = portas
     .filter((p) => (p.angulo === 90) === parede.emPe && (parede.emPe ? p.centro.x : p.centro.y) === parede.fixo)
     .map((p) => {

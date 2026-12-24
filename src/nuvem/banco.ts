@@ -4,6 +4,8 @@ import type {
   CasaId, ComodoId, DadosDaCasa, EstiloDePegada, Morador, MoradorId, Presenca, Tinta,
 } from '../tipos'
 import type { Aviso, Correspondencia, Recado, Selo, TipoDeSelo } from '../correio/regras'
+import type { EscolhaDeTema } from '../epoca/epoca'
+import type { LinkAberto, LinkDeFora, Portaria, Quadro, TipoDeOlhar, Visita, Vista } from '../portaria/regras'
 import type { Leitura } from '../presenca/leitura'
 import type { Animal } from '../vivo/animais'
 import type { Cidade, Enfeites } from '../vivo/vivo'
@@ -256,10 +258,8 @@ export const tirarSelo = (casa: CasaId, comodo: ComodoId) => pedir('tirar_selo',
 export async function lerEnfeites(casa: CasaId): Promise<Enfeites> {
   const lido = certo(await db().rpc('ler_enfeites', { p_casa: casa }).abortSignal(AbortSignal.timeout(PACIENCIA)))
   return {
-    cidade: lido.cidade && { nome: lido.cidade.nome, latitude: Number(lido.cidade.latitude), longitude: Number(lido.cidade.longitude) },
-    animais: lido.animais.map((a: any): Animal => ({
-      id: a.id, nome: a.nome, especie: a.especie, tinta: a.tinta, comodoId: a.comodo_id, postoEm: emMs(a.posto_ha),
-    })),
+    cidade: lerCidade(lido.cidade),
+    animais: lerAnimais(lido.animais),
   }
 }
 
@@ -269,6 +269,70 @@ export const guardarAnimal = (casa: CasaId, a: Pick<Animal, 'id' | 'nome' | 'esp
   pedir('guardar_animal', { p_id: a.id, p_casa: casa, p_nome: a.nome, p_especie: a.especie, p_tinta: a.tinta })
 export const porAnimal = (id: string, comodo: ComodoId | null) => pedir('por_animal', { p_id: id, p_comodo: comodo })
 export const tirarAnimal = (id: string) => pedir('tirar_animal', { p_id: id })
+
+/* ---- Portaria: visitas, quadros e tema, para quem mora na casa ---- */
+
+const daqui = (segundos: number | null) => (segundos === null ? null : Date.now() + Number(segundos) * 1000)
+const lerCidade = (c: any): Cidade | null => c && { nome: c.nome, latitude: Number(c.latitude), longitude: Number(c.longitude) }
+const lerAnimais = (lista: any[]) => lista.map((a): Animal => ({
+  id: a.id, nome: a.nome, especie: a.especie, tinta: a.tinta, comodoId: a.comodo_id, postoEm: emMs(a.posto_ha),
+}))
+const lerVisitas = (lista: any[]) => lista.map((v): Visita => ({
+  id: v.id, nome: v.nome, tinta: v.tinta, pegada: v.pegada, comodoId: v.comodo_id, comodoEm: emMs(v.comodo_ha), acabaEm: daqui(v.resta ?? null),
+}))
+
+export async function lerPortaria(casa: CasaId): Promise<Portaria> {
+  const lido = certo(await db().rpc('ler_portaria', { p_casa: casa }).abortSignal(AbortSignal.timeout(PACIENCIA)))
+  return {
+    tema: lido.tema,
+    visitas: lerVisitas(lido.visitas),
+    quadros: lido.quadros.map((q: any): Quadro => ({ id: q.id, nome: q.nome, vistoEm: emMs(q.visto_ha)! })),
+    links: lido.links.map((l: any): LinkDeFora => ({ id: l.id, tipo: l.tipo, nome: l.nome, acabaEm: daqui(l.resta)! })),
+  }
+}
+
+export const criarLinkDeFora = async (casa: CasaId, tipo: TipoDeOlhar, { nome, horas }: { nome?: string; horas?: number }) =>
+  certo(await db().rpc('criar_link_de_fora', { p_casa: casa, p_tipo: tipo, p_nome: nome ?? null, p_horas: horas ?? 1 })) as string
+export const cancelarLinkDeFora = (id: string) => pedir('cancelar_link_de_fora', { p_id: id })
+export const encerrarOlhar = (id: string) => pedir('encerrar_olhar', { p_id: id })
+export const mudarTema = (casa: CasaId, tema: EscolhaDeTema) => pedir('mudar_tema', { p_casa: casa, p_tema: tema })
+
+/* ---- Quem olha de fora: funciona sem conta, só com o segredo do aparelho ---- */
+
+export async function verLinkDeFora(segredo: string): Promise<LinkAberto | null> {
+  const { data, error } = await db().rpc('ver_link_de_fora', { p_segredo: segredo }).abortSignal(AbortSignal.timeout(PACIENCIA))
+  if (error) throw error
+  return data && { tipo: data.tipo, casa: data.casa, nome: data.nome, acabaEm: daqui(data.resta)! }
+}
+
+export const entrarDeFora = (link: string, segredo: string, p?: Perfil) =>
+  pedir('entrar_de_fora', { p_link: link, p_segredo: segredo, p_nome: p?.nome ?? null, p_tinta: p?.tinta ?? null, p_pegada: p?.pegada ?? null })
+export const marcarVisita = (segredo: string, comodo: ComodoId | null) => pedir('marcar_visita', { p_segredo: segredo, p_comodo: comodo })
+export const sairDeFora = (segredo: string) => pedir('sair_de_fora', { p_segredo: segredo })
+
+/** `antes`: a planta só vem de novo se a versão for outra. */
+export async function lerDeFora(segredo: string, antes: Vista | null): Promise<Vista> {
+  const v = certo(await db().rpc('ler_de_fora', { p_segredo: segredo, p_versao: antes?.versao ?? null }).abortSignal(AbortSignal.timeout(PACIENCIA)))
+  const id = 'de-fora' as CasaId
+  return {
+    eu: { id: v.eu.id, tipo: v.eu.tipo, nome: v.eu.nome, acabaEm: daqui(v.eu.resta) },
+    casa: v.casa,
+    versao: v.planta.versao,
+    dados: v.planta.dados ? doBanco(v.planta.dados, { id, nome: v.casa, criadaEm: '', atualizadaEm: '' }) : antes!.dados,
+    pessoas: v.pessoas.map((p: any) => ({
+      morador: { id: p.id, casaId: id, nome: p.nome, tinta: p.tinta, pegada: p.pegada, papel: 'morador' } as Morador,
+      presenca: {
+        moradorId: p.id, situacao: p.situacao, vistoEm: emMs(p.visto_ha) ?? 0,
+        ...(p.situacao === 'em_casa' && { comodoId: p.comodo_id, comodoEm: emMs(p.comodo_ha) }),
+      } as Presenca,
+    })),
+    visitas: lerVisitas(v.visitas),
+    selos: v.selos.map((s: any): Selo => ({ comodoId: s.comodo_id, tipo: s.tipo, de: null, expiraEm: daqui(s.resta)! })),
+    cidade: lerCidade(v.cidade),
+    animais: lerAnimais(v.animais),
+    tema: v.tema,
+  }
+}
 
 /* ---- Notificações ---- */
 

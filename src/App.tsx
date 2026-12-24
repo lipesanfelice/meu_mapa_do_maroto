@@ -13,9 +13,18 @@ import { Etiquetas } from './telas/Etiquetas'
 import { Inicio } from './telas/Inicio'
 import { Mapa } from './telas/Mapa'
 import { Moradores } from './telas/Moradores'
+import { Quadro } from './telas/Quadro'
+import { Visita } from './telas/Visita'
+import { guardado } from './portaria/fora'
 import type { Ponto } from './tipos'
 
+// O tablet que reinicia, ou o app instalado que abre pelo ícone, volta direto ao quadro.
+if (/^(#\/?(mapa)?)?$/.test(location.hash) && guardado('quadro')?.dentro) location.replace(`${location.pathname}${location.search}#/quadro`)
+
 const rotas = createHashRouter([
+  // Quem olha de fora não tem a navegação da casa.
+  { path: '/quadro/:link?', element: <Quadro /> },
+  { path: '/visita/:link?', element: <Visita /> },
   {
     element: <Casca />,
     children: [
@@ -44,9 +53,9 @@ function lembrarRevelado(sim: boolean) {
 }
 
 function jaRevelado() {
-  // Quem aponta a câmera para a etiqueta quer marcar o cômodo, e quem toca em uma
-  // notificação quer ler a carta: nenhum dos dois veio ver a abertura.
-  if (/^#\/(aqui\/|mapa\?carta)/.test(location.hash)) return true
+  // Quem aponta a câmera para a etiqueta quer marcar o cômodo, quem toca em uma
+  // notificação quer ler a carta, e o quadro na parede não tem quem toque nele.
+  if (/^#\/(aqui\/|quadro|mapa\?carta)/.test(location.hash)) return true
   try {
     return sessionStorage.getItem(CHAVE) === '1'
   } catch {

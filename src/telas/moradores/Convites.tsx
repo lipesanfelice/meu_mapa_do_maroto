@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Botao } from '../../desenho/Botao'
 import { cancelarConvite, convidar, useNuvem } from '../../nuvem/nuvem'
+import { LinkPronto } from './LinkPronto'
 import { Erro, usePedido } from './partes'
 
 const PRAZOS = [
@@ -16,35 +17,14 @@ export function Convites() {
   const { convites, casa } = useNuvem()
   const [horas, setHoras] = useState(24)
   const [link, setLink] = useState<string | null>(null)
-  const [copiado, setCopiado] = useState(false)
-  const { ocupado, erro, setErro, rodar } = usePedido()
-
-  const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(link!)
-      setCopiado(true)
-    } catch {
-      setErro('Não deu para copiar sozinho. Toque no link e copie.')
-    }
-  }
-
-  // Fechar a janela de compartilhar também "falha"; não é erro para mostrar.
-  const compartilhar = () => navigator.share({ title: casa!.nome, text: `Venha para o mapa de ${casa!.nome}:`, url: link! }).catch(() => {})
+  const { ocupado, erro, rodar } = usePedido()
 
   return (
     <section className="bloco">
       <h2>Convidar moradores</h2>
       <p>Quem abrir o link pode entrar na casa até ele vencer. Mande só para quem mora com você.</p>
       {link ? (
-        <div className="convite-pronto">
-          <input readOnly aria-label="Link do convite" value={link} onFocus={(e) => e.target.select()} />
-          <div className="etiquetas">
-            {'share' in navigator && <button type="button" className="etiqueta" onClick={compartilhar}>Enviar</button>}
-            <button type="button" className="etiqueta" onClick={copiar}>{copiado ? 'Copiado' : 'Copiar'}</button>
-            <button type="button" className="etiqueta" onClick={() => { setLink(null); setCopiado(false) }}>Pronto</button>
-          </div>
-          <small>Guarde agora: por segurança, o link não aparece de novo.</small>
-        </div>
+        <LinkPronto link={link} rotulo="Link do convite" titulo={casa!.nome} texto={`Venha para o mapa de ${casa!.nome}:`} aoFechar={() => setLink(null)} />
       ) : (
         <>
           <fieldset className="escolha">

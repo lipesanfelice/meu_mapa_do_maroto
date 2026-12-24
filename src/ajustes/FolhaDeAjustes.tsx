@@ -8,8 +8,9 @@ import { provar } from '../som/sons'
 import { abrirAjustes, ajustar, useAjustes } from './ajustes'
 import { instalar, useInstalacao } from './instalar'
 
-export function FolhaDeAjustes() {
-  const { parado, contraste, sons, vivo, nomesMagicos } = useAjustes()
+/** `deFora`: no quadro e na visita só há o que é do aparelho, e nada da casa. */
+export function FolhaDeAjustes({ deFora }: { deFora?: boolean }) {
+  const { parado, contraste, sons, vivo, nomesMagicos, epoca } = useAjustes()
   const desenha = podeDesenhar(useNuvem())
   const { comodos } = useLoja().dados
   return (
@@ -30,7 +31,7 @@ export function FolhaDeAjustes() {
               if (sim) void provar()
             }}
           >
-            Passos, papel, coruja e sino. Só com o mapa aberto.
+            {deFora ? 'Passos e papel.' : 'Passos, papel, coruja e sino.'} Só com o mapa aberto.
           </Chave>
           <Chave nome="Mapa vivo" ligada={vivo} aoMudar={(sim) => ajustar({ vivo: sim })}>
             Céu, velas nos cômodos com gente, vapor na cozinha e animais.
@@ -38,10 +39,13 @@ export function FolhaDeAjustes() {
           <Chave nome="Nomes mágicos" ligada={nomesMagicos} aoMudar={(sim) => ajustar({ nomesMagicos: sim })}>
             Mostra no mapa os apelidos dos cômodos, se a casa tiver.
           </Chave>
-          {desenha && comodos.length > 0 && <button type="button" className="ligacao" onClick={() => abrirVivo({ qual: 'nomes' })}>Escolher os nomes mágicos</button>}
+          <Chave nome="Enfeites de época" ligada={epoca} aoMudar={(sim) => ajustar({ epoca: sim })}>
+            Neve, luzes e árvore no Natal.
+          </Chave>
+          {!deFora && desenha && comodos.length > 0 && <button type="button" className="ligacao" onClick={() => abrirVivo({ qual: 'nomes' })}>Escolher os nomes mágicos</button>}
           <p><small>Estas chaves valem só neste aparelho.</small></p>
         </div>
-        <Notificacoes />
+        {!deFora && <Notificacoes />}
         <Instalar />
       </Gaveta>
     </div>

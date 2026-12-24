@@ -1,0 +1,181 @@
+/* ---- Quem olha de fora: quadro na parede e visita ---- */
+
+.casca.casca--fora {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'conteudo';
+}
+
+.pessoa--parada {
+  cursor: default;
+}
+
+.visita__fim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  order: 4;
+  padding: 0 8px 4px;
+}
+
+.visita__fim .confirmar {
+  flex-basis: 100%;
+}
+
+.colar-link {
+  width: min(420px, 100%);
+  justify-items: center;
+  text-align: start;
+}
+
+.colar-link .entrada {
+  width: 100%;
+}
+
+.novo-quadro {
+  width: 100%;
+  gap: 10px;
+}
+
+.qr-do-quadro {
+  width: min(220px, 100%);
+}
+
+/* Fora de um formulário, o botão não estica. */
+.casca--fora .com-ligacoes > .botao {
+  justify-self: start;
+}
+
+/* ---- Quadro: letras para ler de longe ---- */
+
+.quadro__topo {
+  padding-inline: 8px;
+}
+
+.quadro__topo .titulo {
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+
+.quadro__hora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+
+.quadro__hora time {
+  font: 400 2.2rem/1.1 var(--letra-titulo);
+}
+
+.quadro .clima {
+  order: 0;
+}
+
+/* Os botões aparecem ao tocar na tela, e somem sozinhos. O lugar deles continua. */
+.quadro__botoes {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  order: 5;
+  padding: 0 8px 6px;
+  transition: opacity 0.4s;
+}
+
+.quadro__botoes .etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.quadro[data-calmo='true'] .quadro__botoes:not(:focus-within) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0s 0.4s;
+}
+
+.quadro[data-calmo='true'] {
+  cursor: none;
+}
+
+.quadro .mapa__planta {
+  cursor: inherit;
+  touch-action: auto;
+}
+
+/* Sem lugar ao lado, os botões passam por cima do mapa enquanto alguém mexe. */
+@media (max-width: 899px), (max-height: 500px) {
+  .quadro {
+    position: relative;
+  }
+
+  .quadro__botoes {
+    position: absolute;
+    z-index: 2;
+    inset: auto auto 6px 6px;
+    max-width: min(420px, calc(100% - 12px));
+    padding: 12px;
+    border: 1.5px solid var(--tinta);
+    background: var(--papel-claro);
+  }
+}
+
+@media (min-width: 900px) and (min-height: 501px) {
+  .quadro__topo .titulo {
+    font-size: 2.6rem;
+  }
+
+  .quadro__hora time {
+    font-size: 3.4rem;
+  }
+
+  .quadro .pessoa {
+    gap: 12px;
+    font-size: 1.35rem;
+  }
+
+  .quadro .pessoa small {
+    font-size: 1.15rem;
+  }
+
+  .quadro .pessoa .marca {
+    width: 48px;
+    height: 48px;
+  }
+
+  .quadro__botoes {
+    margin-top: auto;
+  }
+}
+
+/* ---- Época: luzes ---- */
+
+.festa {
+  pointer-events: none;
+}
+
+.festa__brilho {
+  animation: revezar 3.2s steps(1) infinite;
+}
+
+.festa__brilho--1 {
+  animation-delay: -1.6s;
+}
+
+@keyframes revezar {
+  0% { opacity: 1; }
+  44% { opacity: 0.55; }
+  50% { opacity: 0.1; }
+  94% { opacity: 0.55; }
+}
+
+.festa__estrela {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: estrelar 4s steps(8) infinite alternate;
+}
+
+@keyframes estrelar {
+  from { transform: scale(0.94) rotate(-4deg); }
+  to { transform: scale(1.12) rotate(4deg); }
+}

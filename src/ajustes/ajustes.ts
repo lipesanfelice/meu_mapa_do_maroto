@@ -15,6 +15,8 @@ export interface Ajustes {
   vivo: boolean
   /** Mostra os nomes mágicos no lugar dos comuns, no mapa. */
   nomesMagicos: boolean
+  /** Neve e luzes no Natal, e o que vier em outras épocas. */
+  epoca: boolean
 }
 
 type Escolhas = Partial<Ajustes>
@@ -42,6 +44,7 @@ const juntar = (): Ajustes => ({
   sons: escolhas.sons ?? false,
   vivo: escolhas.vivo ?? true,
   nomesMagicos: escolhas.nomesMagicos ?? true,
+  epoca: escolhas.epoca ?? true,
 })
 
 let estado = juntar()

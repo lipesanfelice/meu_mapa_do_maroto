@@ -15,7 +15,7 @@ convites ou presenças.
 
 ## 2. Preparar o banco
 
-São quatro arquivos, **nesta ordem**:
+São cinco arquivos, **nesta ordem**:
 
 1. [`supabase/migrations/20261224130000_casa_compartilhada.sql`](supabase/migrations/20261224130000_casa_compartilhada.sql):
    casas, convites e as regras que protegem cada casa (Row Level Security).
@@ -25,6 +25,8 @@ São quatro arquivos, **nesta ordem**:
    corujas, sino, selos nas portas e notificações.
 4. [`supabase/migrations/20261227120000_mapa_vivo.sql`](supabase/migrations/20261227120000_mapa_vivo.sql):
    a cidade do céu e os animais da casa.
+5. [`supabase/migrations/20261228120000_casa_completa.sql`](supabase/migrations/20261228120000_casa_completa.sql):
+   quadro na parede, visitas e enfeites de época.
 
 Para cada um: abra **SQL Editor** no menu, crie uma consulta nova, copie **todo** o
 conteúdo, cole e toque em **Run**. Deve aparecer "Success. No rows returned".
@@ -33,7 +35,7 @@ conteúdo, cole e toque em **Run**. Deve aparecer "Success. No rows returned".
 repetir, ele para com "already exists" sem estragar nada. Sem o segundo, o app não mostra
 as presenças. Sem o terceiro, o mapa funciona como antes, e só o correio avisa que falta
 preparar o banco. Sem o quarto, o céu segue só o relógio, e não dá para guardar a cidade
-nem os animais.
+nem os animais. Sem o quinto, não há quadro nem visitas, e o Natal segue só o calendário.
 
 ## 3. Escolher como as contas são criadas
 
@@ -116,7 +118,7 @@ A coruja e o sino já funcionam com o mapa aberto. Para chegarem com ele fechado
 | O que aparece | O que fazer |
 | --- | --- |
 | "As contas estão desligadas" | Falta o `.env.local`, ou o app não foi reiniciado depois dele. No ar, faltam as variáveis na hospedagem. |
-| "O banco ainda não foi preparado", ou todos "sem informação" | Passo 2: confira se rodou os quatro arquivos. |
+| "O banco ainda não foi preparado", ou todos "sem informação" | Passo 2: confira se rodou os cinco arquivos. |
 | "O envio de e-mails deste app ainda não está pronto" | Passo 3: desligue a confirmação ou configure o SMTP. |
 | O link do e-mail abre outro endereço | Passo 4. |
 | Tudo parou depois de um tempo sem uso | No plano grátis o Supabase pausa projetos parados. Reative no painel. |
