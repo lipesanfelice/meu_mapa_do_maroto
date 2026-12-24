@@ -2,7 +2,7 @@
 
 App web que mostra a planta de uma casa como um mapa antigo em pergaminho, com
 os moradores marcados nele. Este arquivo guarda as decisões do projeto. Leia
-antes de começar uma etapa e atualize ao terminar.
+antes de mudar algo e atualize ao terminar. Para conhecer e usar o app, veja o `README.md`.
 
 ## Como rodar
 
@@ -38,8 +38,8 @@ Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
 ## Regras que valem sempre
 
 1. **Arte 100% original.** Nada de imagens, logos, músicas, sons, nomes, frases ou
-   fontes de filmes. Pegadas que andam e faixas com o nome fazem parte do app, a pedido
-   do dono do projeto, mas com desenho nosso: seis pegadas próprias, e a faixa é uma
+   fontes de filmes. Pegadas que andam e faixas com o nome fazem parte do app,
+   mas com desenho nosso: seis pegadas próprias, e a faixa é uma
    tira de papel rasgado com costura na cor da pessoa. A coruja que leva recados e o selo
    de cera na porta também: desenhados pena a pena por código, sem copiar os de ninguém.
 2. **Nossos símbolos:** as *pegadas* marcam uma pessoa (dentro de um selo quando está
@@ -467,19 +467,11 @@ Casa ─┬─ Andar ─┬─ Comodo
 
 ## Próximas etapas
 
-O dono pediu a ampliação abaixo em três etapas, **uma por vez**. Ao fim de cada uma: rodar
-os testes, atualizar este arquivo, dizer como testar e **esperar o OK dele**.
+A comunicação, o mapa vivo e a casa completa estão prontos. Falta conferir a lista do passo 7 do
+`PUBLICAR.md` em aparelhos de verdade. Depois, outros sensores, se fizerem falta.
 
-1. **Comunicação:** feita e aprovada. Falta conferir em aparelhos de verdade.
-2. **Mapa vivo:** feita e aprovada.
-3. **Casa completa:** quadro, visitas e Natal. Feita, esperando o OK.
-
-Valem para todas: invisível não aparece em lugar nenhum, nem no quadro; permissões no banco;
-limite de avisos repetidos; dá para desligar animações e sons; cuidado com a bateria; nada
-do que funciona pode quebrar.
-
-Depois disso: conferir a lista do passo 7 do `PUBLICAR.md` em aparelhos de verdade, e outros
-sensores, se fizerem falta.
+O que for novo respeita sempre: invisível não aparece em lugar nenhum, nem no quadro; permissões
+no banco; limite de avisos repetidos; dá para desligar animações e sons; cuidado com a bateria.
 
 ## Em aberto
 

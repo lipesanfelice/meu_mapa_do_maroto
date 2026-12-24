@@ -1,0 +1,113 @@
+# Mapa da Casa
+
+A planta da sua casa desenhada como um mapa antigo em pergaminho, com as pegadas e o nome de
+cada morador no cômodo onde ele está. Funciona no navegador, no celular e no computador, e pode
+ser instalado como app.
+
+![O mapa no computador, com pegadas andando entre os cômodos](public/tela-computador.jpg)
+
+## O que ele faz
+
+- **Planta da casa:** desenhe os cômodos com o dedo ou use modelos já mobiliados. Aceita portas,
+  escadas, móveis e vários andares.
+- **Quem está onde:** cada pessoa marca o cômodo com um toque, um QR code ou uma etiqueta NFC, e
+  as pegadas caminham até lá nos aparelhos de todos. O GPS é opcional e só diz "em casa" ou "fora".
+- **Recados:** uma coruja leva um recado a uma pessoa, o sino avisa a casa toda, e um selo de cera
+  na porta diz "dormindo", "em reunião" ou "não perturbe".
+- **Mapa vivo:** o céu segue a hora e o tempo da sua cidade, há velas nos cômodos ocupados, nomes
+  mágicos e os animais da casa passeando de enfeite.
+- **Quadro na parede:** um tablet mostra o mapa o tempo todo, só para olhar.
+- **Visitas:** um link que expira sozinho mostra o mapa a quem não tem conta.
+- **Natal:** neve, luzes, guirlanda e árvore, de 1º de dezembro a 6 de janeiro.
+
+Toda a arte é original e desenhada por código, em SVG.
+
+![O quadro na parede, em um tablet, enfeitado para o Natal](docs/quadro.jpg)
+
+## Privacidade
+
+- **Não há histórico:** só a última notícia de cada pessoa.
+- **As coordenadas do GPS não saem do aparelho.**
+- **Quem fica invisível** some do mapa, do quadro e das visitas. Nem o dono da casa sabe.
+- **As permissões ficam no banco de dados,** e não só na tela: uma casa não lê nada da outra.
+
+## Experimentar no seu computador
+
+Precisa do [Node.js](https://nodejs.org) 22.22 ou mais novo.
+
+```bash
+git clone https://github.com/lipesanfelice/meu_mapa_do_maroto.git
+```
+
+```bash
+cd meu_mapa_do_maroto
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Abra o endereço que aparecer, normalmente <http://localhost:5173>. Assim já dá para desenhar a
+casa, que fica guardada só naquele navegador. Contas, moradores e recados precisam do Supabase.
+
+## Usar com a família
+
+Siga os guias nesta ordem. Os planos grátis bastam para começar.
+
+| Passo | Guia | Tempo |
+| --- | --- | --- |
+| 1. Criar o banco de dados e as contas | [SUPABASE.md](SUPABASE.md) | 15 min |
+| 2. Pôr o app no ar e instalar nos aparelhos | [PUBLICAR.md](PUBLICAR.md) | 10 min |
+| 3. Receber recados com o app fechado (opcional) | [NOTIFICACOES.md](NOTIFICACOES.md) | 10 min |
+
+## Como usar
+
+**Montar a casa**
+
+1. Em **Editor**, toque em **Cômodos** e escolha um modelo, ou arraste no papel vazio para riscar
+   um cômodo.
+2. Abra as portas tocando nas paredes. É por elas que as pegadas passam.
+3. Em **Moradores**, crie a sua conta e a casa. A planta vai junto.
+4. Em **Convidar moradores**, toque em **Criar link** e mande para quem mora com você.
+
+**No dia a dia**
+
+| Para | Faça |
+| --- | --- |
+| Dizer onde você está | No **Mapa**, toque no cômodo e em **Estou aqui**, ou leia a etiqueta do cômodo |
+| Mandar um recado | Toque em um morador e em **Mandar coruja** |
+| Avisar todo mundo | Botão da coruja, no mapa, e **Tocar o sino** |
+| Pôr um aviso na porta | Toque no cômodo e no botão do selo |
+| Não aparecer | **Moradores → Ficar invisível** |
+| Desligar animações, sons ou enfeites | Botão de ajustes, no mapa |
+
+**Para quem cuida da casa,** em **Moradores**:
+
+- **Etiquetas dos cômodos:** imprima os QR codes, depois de publicar o app.
+- **Céu da casa:** escolha a cidade do tempo.
+- **Visitas** e **Quadro na parede:** crie os links e encerre quando quiser.
+- **Enfeites de época:** siga o calendário, deixe o Natal ligado ou tire os enfeites.
+
+## Para quem vai mexer no código
+
+Feito com React, TypeScript e Vite, com Supabase para contas, banco e tempo real. O tempo vem do
+[Open-Meteo](https://open-meteo.com).
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | abre o app para desenvolver |
+| `npm test` | roda os testes do app |
+| `npm run test:banco` | testa as permissões do banco; precisa do Docker e do Supabase local, como explica o fim do [SUPABASE.md](SUPABASE.md) |
+| `npm run build` | confere os tipos e gera a pasta `dist/` |
+
+As decisões, a organização das pastas e o que ainda está em aberto ficam no
+[PROJETO.md](PROJETO.md).
+
+## O que ainda falta conferir
+
+Os testes foram feitos no Chromium. Falta conferir em celulares e tablets de verdade; a lista está
+no passo 7 do [PUBLICAR.md](PUBLICAR.md).
