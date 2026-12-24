@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react'
 import { useAjustes } from '../ajustes/ajustes'
 import type { Caixa } from '../casa/geometria'
+import type { NaTela } from '../correio/VooDaCoruja'
 import { Pegadas, UmaPegada } from '../desenho/Pegadas'
 import { mancha, sorteio } from '../desenho/traco'
 import { paraTela, type Vista } from '../editor/vista'
@@ -30,6 +31,8 @@ interface Props {
   tapados: Caixa[]
   nomes: Caixa[]
   seguido: MoradorId | null
+  /** Preenchido a cada desenho: serve para tocar em alguém e para a coruja saber onde pousar. */
+  posicoes: RefObject<NaTela>
   /** Chamado a cada quadro em que a pessoa seguida caminha neste andar. */
   aoCaminhar: (cm: Ponto) => void
   /** Chamado quando a pessoa seguida passa para outro andar. */
@@ -40,7 +43,7 @@ const ALTURA = 26
 const LARGURA_MAXIMA = 156
 
 /** As pessoas no mapa. Só se redesenha a cada quadro enquanto alguém se mexe. */
-export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, area, tapados, nomes, seguido, aoCaminhar, aoTrocarDeAndar }: Props) {
+export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, area, tapados, nomes, seguido, posicoes, aoCaminhar, aoTrocarDeAndar }: Props) {
   const { parado } = useAjustes()
   const animar = !parado
   const [palco] = useState(criarPalco)
@@ -80,6 +83,10 @@ export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, 
     : { lugares: destino, parou: true }
 
   useEffect(() => {
+    posicoes.current = new Map(faixas.map((f) => {
+      const lugar = postas.get(f.id)!
+      return [f.id as MoradorId, { ...f.ancora, raio: f.raio, faixa: { x: f.ancora.x + lugar.x, y: f.ancora.y + lugar.y, l: f.l, a: f.a } }]
+    }))
     lugares.current = { mapa: postas, em: agora }
     if (!palco.mexendo(agora) && parou) return
     if (!animar) return

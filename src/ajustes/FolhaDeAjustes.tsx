@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Notificacoes } from '../correio/Notificacoes'
 import { Gaveta } from '../editor/Gaveta'
 import { provar } from '../som/sons'
 import { abrirAjustes, ajustar, useAjustes } from './ajustes'
@@ -24,10 +25,11 @@ export function FolhaDeAjustes() {
               if (sim) void provar()
             }}
           >
-            Passos, papel e pingos de tinta.
+            Passos, papel, coruja e sino. Só com o mapa aberto.
           </Chave>
           <p><small>Valem só neste aparelho.</small></p>
         </div>
+        <Notificacoes />
         <Instalar />
       </Gaveta>
     </div>

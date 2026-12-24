@@ -2,6 +2,9 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { FolhaDeAjustes } from '../ajustes/FolhaDeAjustes'
 import { abrirAjustes, useAjustesAbertos } from '../ajustes/ajustes'
+import { Chegadas } from '../correio/Chegadas'
+import { Correio } from '../correio/Correio'
+import { abrirCorreio, useTelaDoCorreio } from '../correio/correio'
 import { BordaDoMapa } from '../desenho/BordaDoMapa'
 import { IconeCasa, IconeMapa, IconeMoradores, IconePena } from '../desenho/icones'
 import { destinoGuardado, useNuvem } from '../nuvem/nuvem'
@@ -24,6 +27,7 @@ export function Casca() {
   const { conta, trocandoSenha } = useNuvem()
   const entrou = typeof conta !== 'string'
   const ajustesAbertos = useAjustesAbertos()
+  const correio = useTelaDoCorreio()
 
   // Os links do e-mail voltam para o início: leva a pessoa ao que ela veio fazer.
   useEffect(() => {
@@ -32,12 +36,21 @@ export function Casca() {
     if (destino) void navegar(destino)
   }, [entrou, trocandoSenha, navegar])
 
+  // Uma gaveta por vez: vale a que abriu por último.
+  useEffect(() => {
+    if (correio) abrirAjustes(false)
+  }, [correio])
+  useEffect(() => {
+    if (ajustesAbertos) abrirCorreio(null)
+  }, [ajustesAbertos])
+
   useEffect(() => {
     const nome = DESTINOS.find((d) => d.para === pathname)?.nome
     document.title = !nome || pathname === '/' ? 'Mapa da Casa' : `${nome} · Mapa da Casa`
     if (anterior.current === pathname) return
     anterior.current = pathname
     abrirAjustes(false)
+    abrirCorreio(null)
     // Quem usa leitor de tela ou teclado cai no começo da tela nova.
     conteudo.current?.focus()
   }, [pathname])
@@ -60,7 +73,9 @@ export function Casca() {
         <Outlet />
       </main>
       {ajustesAbertos && <FolhaDeAjustes />}
+      <Correio />
       <Recados />
+      <Chegadas />
     </div>
   )
 }

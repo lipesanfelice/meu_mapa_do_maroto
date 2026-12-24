@@ -3,6 +3,10 @@ import { ajustes } from '../ajustes/ajustes'
 import { alcanceAte, contornoDaGota, criarGotas, raioDaGota } from '../abertura/tinta'
 import { centroDe, contem, limitar, uniao, type Caixa } from '../casa/geometria'
 import { caixaDaEscada, caixaDoComodo, caixaDoMovel, comodoEm, comodosDo, escadasDo } from '../casa/operacoes'
+import { SelosNoMapa, caixaDoSelo, lugaresDosSelos } from '../correio/SelosNoMapa'
+import { VooDaCoruja, type NaTela } from '../correio/VooDaCoruja'
+import { abrirCeu, type Voo } from '../correio/correio'
+import { NOME_DO_SELO, hora, type Selo } from '../correio/regras'
 import { BotaoRedondo } from '../desenho/BotaoRedondo'
 import { RosaDosVentos } from '../desenho/RosaDosVentos'
 import { useTamanho } from '../desenho/useTamanho'
@@ -29,6 +33,12 @@ interface Props {
   escolhe: boolean
   comodoId?: ComodoId
   aoEscolher: (id: ComodoId | undefined) => void
+  /** Tocou no selo ou na faixa de alguém. Devolve false se for a própria pessoa: aí vale o cômodo. */
+  aoTocarPessoa: (id: MoradorId) => boolean
+  selos: Selo[]
+  voos: Voo[]
+  /** Muda quando algo aparece ou some por cima da folha: as faixas desviam de novo. */
+  arranjo: string
   foco: Foco | null
   seguido: MoradorId | null
   aoTrocarDeAndar: (id: AndarId) => void
@@ -37,7 +47,7 @@ interface Props {
 }
 
 /** A planta de um andar com as pessoas em cima, que dá para aproximar e deslizar. */
-export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, comodoId, aoEscolher, foco, seguido, aoTrocarDeAndar, children }: Props) {
+export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, comodoId, aoEscolher, aoTocarPessoa, selos, voos, arranjo, foco, seguido, aoTrocarDeAndar, children }: Props) {
   const [svg, { largura, altura }] = useTamanho<SVGSVGElement>()
   const moldura = useRef<HTMLDivElement>(null)
   const comodos = comodosDo(dados, andarId)
@@ -45,9 +55,16 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
   const casa = useMemo(() => uniao(dados.comodos.map(caixaDoComodo))!, [dados.comodos])
   const varios = new Set(dados.comodos.map((c) => c.andarId)).size > 1
 
+  const posicoes = useRef<NaTela>(new Map())
+  useEffect(abrirCeu, [])
   const tocar = (cm: Ponto) => {
     if (!escolhe) return
     const achado = comodoEm(dados, andarId, cm)?.id
+    const px = paraTela(vista, cm)
+    const perto = [...posicoes.current].filter(([, p]) => contem(p.faixa, px) || Math.hypot(p.x - px.x, p.y - px.y) < p.raio + 5)
+      .sort(([, a], [, b]) => Math.hypot(a.x - px.x, a.y - px.y) - Math.hypot(b.x - px.x, b.y - px.y))[0]
+    // Tocar em alguém escolhe também o cômodo, para um cômodo cheio continuar alcançável.
+    if (perto && aoTocarPessoa(perto[0])) return achado && aoEscolher(achado)
     aoEscolher(achado === comodoId ? undefined : achado)
   }
   // Celular deitado: os botões vão para os lados, e a casa fica com a altura toda.
@@ -74,6 +91,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
     [dados, andarId, obstaculos, vista.escala],
   )
   const nomes = nomesEmCm.map((c) => ({ ...paraTela(vista, c), l: c.l * vista.escala, a: c.a * vista.escala }))
+  const lugares = useMemo(() => lugaresDosSelos(dados, andarId, selos), [dados, andarId, selos])
   const [tapados, setTapados] = useState<Caixa[]>([])
   const medirBotoes = useCallback(() => {
     const el = moldura.current
@@ -84,7 +102,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
       return { x: c.left - base.left, y: c.top - base.top, l: c.width, a: c.height }
     }))
   }, [])
-  useLayoutEffect(medirBotoes, [medirBotoes, largura, altura, varios, baixa])
+  useLayoutEffect(medirBotoes, [medirBotoes, largura, altura, varios, baixa, arranjo])
 
   const aoTeclar = (e: KeyboardEvent) => {
     const passo = 70 / vista.escala
@@ -125,11 +143,12 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
                 <PlantaDoAndar dados={dados} andarId={andarId} escala={vista.escala} />
               </g>
             </TintaSurgindo>
+            <g transform={noPapel}><SelosNoMapa lugares={lugares} escala={vista.escala} /></g>
             <Dobras casa={casa} vista={vista} inteira={inteira} largura={largura} altura={altura} />
             {escolhe && (
               <g transform={noPapel}>
                 {comodos.map((q) => (
-                  <Toque key={q.id} comodo={q} escolhido={q.id === comodoId} escala={vista.escala} aoFocar={() => mostrar(q)} aoTocar={() => aoEscolher(q.id === comodoId ? undefined : q.id)} />
+                  <Toque key={q.id} comodo={q} selo={selos.find((s) => s.comodoId === q.id)} escolhido={q.id === comodoId} escala={vista.escala} aoFocar={() => mostrar(q)} aoTocar={() => aoEscolher(q.id === comodoId ? undefined : q.id)} />
                 ))}
               </g>
             )}
@@ -142,11 +161,15 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
               escalaInteira={inteira.escala}
               area={{ x: 12, y: 12, l: largura - 24, a: altura - 24 }}
               tapados={tapados}
-              nomes={nomes}
+              nomes={[...nomes, ...lugares.map((s) => caixaDoSelo(s, (p) => paraTela(vista, p)))]}
               seguido={seguido}
+              posicoes={posicoes}
               aoCaminhar={acompanhar}
               aoTrocarDeAndar={aoTrocarDeAndar}
             />
+            {voos.map((v) => (
+              <VooDaCoruja key={v.id} voo={v} tinta={pessoas.find((p) => p.morador.id === v.de)?.morador.tinta ?? 'lacre'} posicoes={posicoes} largura={largura} altura={altura} />
+            ))}
           </>
         )}
       </svg>
@@ -166,7 +189,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
 }
 
 /** Área de toque de um cômodo inteiro. O dedo e o mouse são da folha; aqui é o teclado e o leitor de tela. */
-function Toque({ comodo, escolhido, escala, aoTocar, aoFocar }: { comodo: Comodo; escolhido: boolean; escala: number; aoTocar: () => void; aoFocar: () => void }) {
+function Toque({ comodo, selo, escolhido, escala, aoTocar, aoFocar }: { comodo: Comodo; selo?: Selo; escolhido: boolean; escala: number; aoTocar: () => void; aoFocar: () => void }) {
   const { x, y, l, a } = caixaDoComodo(comodo)
   return (
     <rect
@@ -176,7 +199,7 @@ function Toque({ comodo, escolhido, escala, aoTocar, aoFocar }: { comodo: Comodo
       strokeDasharray={`${9 / escala} ${6 / escala}`}
       role="button"
       tabIndex={0}
-      aria-label={comodo.nome}
+      aria-label={selo ? `${comodo.nome}, ${NOME_DO_SELO[selo.tipo].toLowerCase()} até ${hora(selo.expiraEm)}` : comodo.nome}
       aria-pressed={escolhido}
       onFocus={(e) => e.currentTarget.matches(':focus-visible') && aoFocar()}
       // detail 0: clique criado por um leitor de tela, sem ponteiro.

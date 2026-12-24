@@ -16,8 +16,9 @@ abaixo. Depois de instalar o app e imprimir etiquetas, mudar dá trabalho.
 
 ## 1. Ter o Supabase pronto
 
-Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. Os **dois** arquivos SQL do passo 2
-precisam ter sido rodados; sem o segundo, o mapa não mostra ninguém.
+Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. Os **três** arquivos SQL do passo 2
+precisam ter sido rodados: sem o segundo, o mapa não mostra ninguém, e sem o terceiro não
+há coruja, sino nem selos.
 
 ## 2. Dar ao GitHub os dois valores do Supabase
 
@@ -65,6 +66,9 @@ No Supabase, em **Authentication → URL Configuration**:
 vez em cada um. Uma etiqueta lida pela câmera abre no Safari, então entre na conta lá
 também.
 
+Para a coruja e o sino chegarem com o app fechado, siga o
+[NOTIFICACOES.md](NOTIFICACOES.md). No iPhone, isso só funciona com o app instalado.
+
 ## 7. Conferir em aparelhos de verdade
 
 Os testes foram feitos no Chromium, imitando celulares. Antes de contar com o app, passe
@@ -77,6 +81,8 @@ por esta lista em um Android, um iPhone e um computador:
 - [ ] Em Ajustes, ligar **Sons**. No iPhone, a chave de silencioso pode calar tudo.
 - [ ] Ligar o modo avião, fechar e abrir: a planta aparece.
 - [ ] Ler uma etiqueta com a câmera.
+- [ ] Mandar uma coruja de um aparelho para o outro, com o mapa aberto e com ele fechado.
+- [ ] Tocar o sino e pôr um selo em uma porta.
 - [ ] Ligar a localização em **Moradores** e marcar "Estou em casa agora".
 
 ## 8. Imprimir as etiquetas

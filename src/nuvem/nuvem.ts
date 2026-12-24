@@ -108,6 +108,14 @@ export function plantaDoAparelho(): DadosDaCasa | null {
   return dados?.comodos.length ? dados : null
 }
 
+/* ---- Quem mais usa a casa aberta (src/correio) ---- */
+
+/** Chamados quando pode haver coruja, sino ou selo novo. */
+export const aoMudarCorreio = new Set<() => void>()
+const pedirCorreio = () => aoMudarCorreio.forEach((f) => f())
+/** Chamados ao sair da conta, com a sessão ainda válida: o que precisa ser desfeito no servidor. */
+export const antesDeSair = new Set<() => Promise<unknown>>()
+
 /* ---- Casa aberta ---- */
 
 let sincronia: ReturnType<typeof criarSincronia> | null = null
@@ -144,6 +152,7 @@ function abrirCasa(casa: CasaCompartilhada) {
     .on('broadcast', { event: 'planta' }, () => void sincronia?.sincronizar())
     .on('broadcast', { event: 'presencas' }, () => void lerPresencas())
     .on('broadcast', { event: 'membros' }, () => void atualizar())
+    .on('broadcast', { event: 'correio' }, pedirCorreio)
     // Ao (re)conectar, lê tudo: os avisos de enquanto esteve fora se perderam.
     .subscribe((situacao) => {
       if (situacao === 'SUBSCRIBED') void atualizar()
@@ -207,6 +216,7 @@ export async function atualizar() {
   } catch (e) {
     if (!estado.casas) mudar({ aviso: frase(e) })
   }
+  pedirCorreio()
   await Promise.all([sincronia?.sincronizar(), lerPresencas(), lerConvites()])
 }
 
@@ -249,7 +259,11 @@ if (supabase) {
   window.addEventListener('online', voltou)
   window.addEventListener('offline', () => estado.casa && mudar({ semNoticias: true }))
   // Um aviso do tempo real pode se perder, por exemplo com o servidor acordando.
-  setInterval(() => document.visibilityState === 'visible' && void lerPresencas(), 60_000)
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return
+    void lerPresencas()
+    pedirCorreio()
+  }, 60_000)
 }
 
 export async function entrar(email: string, password: string) {
@@ -282,6 +296,8 @@ export async function trocarSenha(password: string) {
 export async function sairDaConta(mesmoAssim = false): Promise<boolean> {
   await sincronia?.sincronizar()
   if (sincronia?.pendente() && !mesmoAssim) return false
+  // Sem rede, não segura a saída.
+  await Promise.race([Promise.allSettled([...antesDeSair].map((f) => f())), new Promise((r) => setTimeout(r, 4000))])
   // "local": não derruba a sessão dos outros aparelhos da pessoa.
   saindo = true
   try {
@@ -309,12 +325,12 @@ function minhaCasa() {
 }
 
 /** UUID sem `crypto.randomUUID`, que não existe em http na rede local. */
-function uuid(): CasaId {
+export function uuid(): string {
   const b = crypto.getRandomValues(new Uint8Array(16))
   b[6] = (b[6]! & 0x0f) | 0x40
   b[8] = (b[8]! & 0x3f) | 0x80
   const h = Array.from(b, (n) => n.toString(16).padStart(2, '0')).join('')
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}` as CasaId
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
 /** O mesmo id em cada nova tentativa: se só a resposta se perdeu, não nasce uma segunda casa. */
@@ -325,7 +341,7 @@ let idDaTentativa: CasaId | null = null
  * apagada depois de lida de volta do banco e conferida.
  */
 export async function criarCasa(nome: string, perfil: Perfil, planta: DadosDaCasa) {
-  const id = (idDaTentativa ??= uuid())
+  const id = (idDaTentativa ??= uuid() as CasaId)
   await banco.criarCasa(id, nome, planta, perfil)
   const guardada = await banco.plantaRemota(() => ({ id, nome, criadaEm: '' })).ler()
   const chegou = guardada && igual(banco.paraBanco(guardada.dados, id), banco.paraBanco(planta, id))

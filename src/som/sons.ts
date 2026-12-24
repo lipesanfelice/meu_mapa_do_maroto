@@ -74,6 +74,18 @@ const SONS = {
   pingo: (t: number) => { gota(t, 820, 310, 0.16, 0.2); gota(t + 0.09, 1080, 520, 0.12, 0.08) },
   /** A folha virando, ao trocar de andar. */
   papel: (t: number) => { for (let i = 0; i < 7; i++) sopro(t + i * 0.045 + (i % 3) * 0.012, 0.07, 2200 + (i % 4) * 700, 'bandpass', 0.14 - i * 0.012, 1.4) },
+  /** Coruja: duas notas ocas e baixas, com um sopro de asas antes. */
+  coruja: (t: number) => {
+    for (let i = 0; i < 3; i++) sopro(t + i * 0.13, 0.11, 520, 'lowpass', 0.32 - i * 0.07)
+    gota(t + 0.42, 345, 332, 0.24, 0.17)
+    gota(t + 0.7, 352, 318, 0.55, 0.2)
+  },
+  /** Sino de mesa: parciais desafinadas de propósito, como as de um sino de verdade. */
+  sino: (t: number) => {
+    for (const em of [t, t + 0.42]) for (const [razao, volume, dura] of [[1, 0.13, 1.5], [2.01, 0.09, 1.1], [2.74, 0.07, 0.8], [4.12, 0.045, 0.45], [5.4, 0.03, 0.25]] as const) gota(em, 587 * razao, 586 * razao, dura, volume)
+  },
+  /** O sinete na cera: um baque macio e o estalo ao soltar. */
+  selo: (t: number) => { sopro(t, 0.14, 210, 'lowpass', 0.8); sopro(t + 0.2, 0.05, 1900, 'bandpass', 0.12, 2) },
   /** Encontrou quem procurava. */
   achou: (t: number) => { gota(t, 294, 293, 0.5, 0.16, 'triangle'); gota(t + 0.11, 440, 439, 0.6, 0.13, 'triangle'); gota(t + 0.25, 392, 391, 0.8, 0.1, 'triangle') },
 }

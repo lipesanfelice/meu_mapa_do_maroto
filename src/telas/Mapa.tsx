@@ -3,6 +3,9 @@ import { Link, useLocation } from 'react-router'
 import { abrirAjustes, useAjustes, useAjustesAbertos } from '../ajustes/ajustes'
 import { useLoja } from '../casa/loja'
 import { comodosDo } from '../casa/operacoes'
+import { abrirCorreio, useCorreio, useTelaDoCorreio } from '../correio/correio'
+import { IconeCoruja, Selinho } from '../correio/desenhos'
+import { NOME_DO_SELO, fechadas, hora, seloDe, type Selo } from '../correio/regras'
 import { BotaoLink } from '../desenho/Botao'
 import { BotaoRedondo } from '../desenho/BotaoRedondo'
 import { IconeAjustes, IconeLupa } from '../desenho/icones'
@@ -60,6 +63,9 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
   const [foco, setFoco] = useState<Foco | null>(null)
   const [recadoSobre, setRecadoSobre] = useRecado<MoradorId>()
   const { parado } = useAjustes()
+  const correio = useCorreio()
+  const vencidos = correio.selos.filter((s) => s.expiraEm <= agora).length
+  const selos = useMemo(() => correio.selos.filter((s) => s.expiraEm > Date.now()), [correio.selos, vencidos])
 
   const andares = dados.andares.filter((a) => comodosDo(dados, a.id).length).sort((a, b) => b.nivel - a.nivel)
   const andar = andares.find((a) => a.id === andarPedido) ?? andares.find((a) => a.nivel === 0) ?? andares.at(-1)!
@@ -112,15 +118,24 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
     irPara(comodo.andarId)
     setFoco((f) => ({ comodoId: comodo.id, vez: (f?.vez ?? 0) + 1 }))
   }, [seguido, daVez])
-  const sobre = lista.find((q) => q.morador.id === recadoSobre)
+  // Com alguém escolhido, a etiqueta fica: é dela que sai a coruja.
+  const outro = lista.find((q) => q.morador.id === seguido && seguido !== casa?.eu.id)
+  const sobre = outro ?? lista.find((q) => q.morador.id === recadoSobre)
+
+  function tocarPessoa(id: MoradorId) {
+    if (id === casa?.eu.id) return false
+    setSeguido(id === seguido ? null : id)
+    setRecadoSobre(null)
+    return true
+  }
 
   return (
     <div className="mapa mapa--com-casa">
       <div className="mapa__lado">
-        <Topo titulo={casa?.nome ?? 'Mapa'} lista={lista} euId={casa?.eu.id} invisivel={!!invisivel} seguido={seguido} aoProcurar={procurar} />
+        <Topo titulo={casa?.nome ?? 'Mapa'} lista={lista} euId={casa?.eu.id} invisivel={!!invisivel} seguido={seguido} aoProcurar={procurar} cartas={fechadas(correio.recados, casa?.eu.id).length} />
         {semNoticias && <p className="sem-noticias" role="status">Sem internet: as pessoas podem ter mudado de lugar.</p>}
         {casa ? (
-          <EstouAqui comodo={escolhido} gente={escolhido ? em(escolhido) : []} semPorta={!!escolhido && semPorta(dados, escolhido)} />
+          <EstouAqui comodo={escolhido} selo={seloDe(selos, escolhido?.id, agora)} gente={escolhido ? em(escolhido) : []} semPorta={!!escolhido && semPorta(dados, escolhido)} />
         ) : (
           <p className="mapa__sozinho">A sua casa, como está no editor. <Link to="/moradores">Convide quem mora com você</Link> para ver as pessoas aqui.</p>
         )}
@@ -133,6 +148,10 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
         escolhe={!!casa}
         comodoId={comodoId}
         aoEscolher={setComodoId}
+        aoTocarPessoa={tocarPessoa}
+        selos={selos}
+        voos={correio.voos}
+        arranjo={sobre?.morador.id ?? ''}
         foco={foco}
         seguido={seguido}
         aoTrocarDeAndar={irPara}
@@ -150,7 +169,14 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
             })}
           </div>
         )}
-        <p className="mapa__recado" role="status">{sobre && <span>{sobre.morador.nome}: {sobre.texto}</span>}</p>
+        <div className="mapa__recado">
+          <div className={sobre ? 'sobre-o-mapa' : undefined}>
+            <p role="status">{sobre && <span>{sobre.morador.nome}: {sobre.texto}</span>}</p>
+            {outro && (
+              <button type="button" onClick={() => abrirCorreio({ qual: 'coruja', para: outro.morador.id })}><IconeCoruja />Mandar coruja</button>
+            )}
+          </div>
+        </div>
       </FolhaDoMapa>
       <Novidades lista={lista} />
     </div>
@@ -181,13 +207,16 @@ interface PropsDoTopo {
   invisivel: boolean
   seguido: MoradorId | null
   aoProcurar: (q: NaLista) => void
+  /** Quantas cartas fechadas esperam. */
+  cartas: number
 }
 
-function Topo({ titulo, lista, euId, invisivel, seguido, aoProcurar }: PropsDoTopo) {
+function Topo({ titulo, lista, euId, invisivel, seguido, aoProcurar, cartas }: PropsDoTopo) {
   const [busca, setBusca] = useState('')
   const [buscando, setBuscando] = useState(false)
   const campo = useRef<HTMLInputElement>(null)
   const ajustesAbertos = useAjustesAbertos()
+  const correioAberto = useTelaDoCorreio() !== null
   const achados = useMemo(() => lista.filter((q) => simples(q.morador.nome).includes(simples(busca))), [lista, busca])
 
   const fechar = () => {
@@ -239,6 +268,18 @@ function Topo({ titulo, lista, euId, invisivel, seguido, aoProcurar }: PropsDoTo
             </span>
           </>
         )}
+        {lista.length > 0 && (
+          <span className="mapa__correio">
+            <BotaoRedondo
+              nome={cartas ? `Correio, ${cartas === 1 ? '1 carta fechada' : `${cartas} cartas fechadas`}` : 'Correio'}
+              aberto={correioAberto}
+              aoTocar={() => abrirCorreio(correioAberto ? null : { qual: 'caixa' })}
+            >
+              <IconeCoruja />
+            </BotaoRedondo>
+            {cartas > 0 && <span className="mapa__conta" aria-hidden="true"><span aria-hidden="true">{cartas}</span></span>}
+          </span>
+        )}
         <BotaoRedondo nome="Ajustes" aberto={ajustesAbertos} aoTocar={() => abrirAjustes(!ajustesAbertos)}><IconeAjustes /></BotaoRedondo>
       </header>
       {lista.length > 0 && (
@@ -281,7 +322,7 @@ function Novidades({ lista }: { lista: NaLista[] }) {
 const nomes = new Intl.ListFormat('pt-BR')
 
 /** Escolher é um toque; dizer aos outros é o segundo. Assim, olhar o mapa não move ninguém. */
-function EstouAqui({ comodo, gente, semPorta }: { comodo?: Comodo; gente: NaLista[]; semPorta: boolean }) {
+function EstouAqui({ comodo, selo, gente, semPorta }: { comodo?: Comodo; selo?: Selo; gente: NaLista[]; semPorta: boolean }) {
   const nuvem = useNuvem()
   const { casa, invisivel } = nuvem
   const { ocupado, erro, rodar } = usePedido()
@@ -298,7 +339,11 @@ function EstouAqui({ comodo, gente, semPorta }: { comodo?: Comodo; gente: NaList
               {estou ? (invisivel ? 'Você está aqui, e só você vê' : 'Você está aqui') : outros.length ? '' : 'Ninguém marcado agora'}
               {outros.length > 0 && `${estou ? ', com ' : 'Aqui: '}${nomes.format(outros)}`}
             </span>
+            {selo && <span className="estou-aqui__selo">{NOME_DO_SELO[selo.tipo]} até {hora(selo.expiraEm)}</span>}
           </p>
+          <button type="button" className="redondo" aria-label={`Selo na porta: ${comodo.nome}`} title="Selo na porta" onClick={() => abrirCorreio({ qual: 'selo', comodoId: comodo.id })}>
+            <Selinho tipo={selo?.tipo ?? 'nao_perturbe'} />
+          </button>
           <button type="button" className="etiqueta etiqueta--cheia" disabled={ocupado} onClick={() => rodar(() => estouNoComodo(casa!.id, comodo.id))}>
             {eu ? 'Ainda estou aqui' : 'Estou aqui'}
           </button>

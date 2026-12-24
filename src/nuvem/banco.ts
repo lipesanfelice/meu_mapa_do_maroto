@@ -3,6 +3,7 @@ import { VERSAO, conferir } from '../casa/loja'
 import type {
   CasaId, ComodoId, DadosDaCasa, EstiloDePegada, Morador, MoradorId, Presenca, Tinta,
 } from '../tipos'
+import type { Aviso, Correspondencia, Recado, Selo, TipoDeSelo } from '../correio/regras'
 import type { Leitura } from '../presenca/leitura'
 import { supabase } from './cliente'
 import type { Remoto } from './sincronia'
@@ -215,5 +216,64 @@ export async function lerEtiquetas(casa: CasaId): Promise<Etiqueta[]> {
 
 export async function trocarEtiqueta(casa: CasaId, comodo: ComodoId) {
   const { error } = await db().rpc('trocar_etiqueta', { p_casa: casa, p_comodo: comodo })
+  if (error) throw error
+}
+
+/* ---- Corujas, sino e selos ---- */
+
+/** Funções que não devolvem nada. */
+async function pedir(funcao: string, dados: object) {
+  const { error } = await db().rpc(funcao, dados).abortSignal(AbortSignal.timeout(PACIENCIA))
+  if (error) throw error
+}
+
+/** Lê tudo de uma vez. Para o banco, ler também confirma que as corujas chegaram. */
+export async function lerCorreio(casa: CasaId): Promise<Correspondencia> {
+  const lido = certo(await db().rpc('ler_correio', { p_casa: casa }).abortSignal(AbortSignal.timeout(PACIENCIA)))
+  return {
+    recados: lido.recados.map((r: any): Recado => ({
+      id: r.id, de: r.de, para: r.para, texto: r.texto, aberto: r.aberto,
+      enviadoEm: emMs(r.ha)!, entregueEm: emMs(r.entregue_ha), lidoEm: emMs(r.lido_ha),
+    })),
+    avisos: lido.avisos.map((a: any): Aviso => ({ id: a.id, de: a.de, texto: a.texto, tocadoEm: emMs(a.ha)! })),
+    selos: lido.selos.map((s: any): Selo => ({
+      comodoId: s.comodo_id, tipo: s.tipo, de: s.de, expiraEm: Date.now() + Number(s.resta) * 1000,
+    })),
+  }
+}
+
+export const mandarCoruja = (id: string, para: MoradorId, texto: string) => pedir('mandar_coruja', { p_id: id, p_para: para, p_texto: texto })
+export const abrirCoruja = (id: string) => pedir('abrir_coruja', { p_id: id })
+export const tocarSino = (id: string, casa: CasaId, texto: string) => pedir('tocar_sino', { p_id: id, p_casa: casa, p_texto: texto })
+export const selarComodo = (casa: CasaId, comodo: ComodoId, tipo: TipoDeSelo, minutos: number) =>
+  pedir('selar_comodo', { p_casa: casa, p_comodo: comodo, p_tipo: tipo, p_minutos: minutos })
+export const tirarSelo = (casa: CasaId, comodo: ComodoId) => pedir('tirar_selo', { p_casa: casa, p_comodo: comodo })
+
+/* ---- Notificações ---- */
+
+export interface Aparelho {
+  endereco: string
+  chave: string
+  segredo: string
+  coruja: boolean
+  sino: boolean
+  /** Por mais quantos segundos ficar em silêncio. */
+  silencio: number
+}
+
+export const ligarAparelho = (a: Aparelho) =>
+  pedir('ligar_aparelho', { p_endereco: a.endereco, p_chave: a.chave, p_segredo: a.segredo, p_coruja: a.coruja, p_sino: a.sino, p_silencio: a.silencio })
+export const desligarAparelho = (endereco: string) => pedir('desligar_aparelho', { p_endereco: endereco })
+
+/** A função "avisar" do Supabase. Dá a chave pública com que o navegador liga as notificações. */
+export async function chaveDeAviso(): Promise<string> {
+  const { data, error } = await db().functions.invoke('avisar', { method: 'GET' })
+  if (error || typeof data?.chave !== 'string') throw error ?? new Error('sem_funcao')
+  return data.chave
+}
+
+/** Leva um recado ou um toque de sino aos aparelhos com o app fechado. */
+export async function notificar(id: string) {
+  const { error } = await db().functions.invoke('avisar', { body: { id } })
   if (error) throw error
 }

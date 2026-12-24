@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLoja } from '../../casa/loja'
 import { BotaoLink } from '../../desenho/Botao'
+import { abrirCorreio } from '../../correio/correio'
 import { MarcaDaPessoa } from '../../desenho/Pegadas'
 import type { CasaCompartilhada, Perfil } from '../../nuvem/banco'
 import {
@@ -55,14 +56,17 @@ export function Casa({ casa }: { casa: CasaCompartilhada }) {
                 </div>
                 {m.id === casa.eu.id ? (
                   <button type="button" className="ligacao" onClick={() => setEditando(true)}>Mudar</button>
-                ) : souDono ? (
+                ) : (
+                  <button type="button" className="ligacao" aria-label={`Mandar coruja para ${m.nome}`} onClick={() => abrirCorreio({ qual: 'coruja', para: m.id })}>Coruja</button>
+                )}
+                {m.id !== casa.eu.id && souDono && (
                   <Confirmar
                     rotulo="Remover"
                     explicacao={`${m.nome} para de ver a casa agora, e os links de convite abertos são cancelados.`}
                     sim={`Remover ${m.nome}`}
                     aoConfirmar={() => removerMorador(m.id)}
                   />
-                ) : null}
+                )}
               </li>
             ))}
           </ul>

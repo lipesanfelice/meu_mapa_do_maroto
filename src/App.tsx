@@ -44,8 +44,9 @@ function lembrarRevelado(sim: boolean) {
 }
 
 function jaRevelado() {
-  // Quem aponta a câmera para a etiqueta quer marcar o cômodo, não ver a abertura.
-  if (location.hash.startsWith('#/aqui/')) return true
+  // Quem aponta a câmera para a etiqueta quer marcar o cômodo, e quem toca em uma
+  // notificação quer ler a carta: nenhum dos dois veio ver a abertura.
+  if (/^#\/(aqui\/|mapa\?carta)/.test(location.hash)) return true
   try {
     return sessionStorage.getItem(CHAVE) === '1'
   } catch {

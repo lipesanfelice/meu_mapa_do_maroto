@@ -9,12 +9,12 @@ antes de começar uma etapa e atualize ao terminar.
 ```bash
 npm install
 npm run dev      # desenvolvimento
-npm test         # testes do traço, da planta, do salvamento, da presença e do mapa
+npm test         # testes do traço, da planta, do salvamento, da presença, do mapa e do correio
 npm run test:banco   # regras de acesso, contra um Supabase local (veja SUPABASE.md)
 npm run build    # confere os tipos e gera dist/
 ```
 
-Para pôr no ar, veja `PUBLICAR.md`.
+Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
 
 ## Situação
 
@@ -26,6 +26,8 @@ Para pôr no ar, veja `PUBLICAR.md`.
 | Mapa | pronto: pegadas que caminham, faixas com o nome, zoom, andares, busca, ao vivo |
 | Moradores | contas, convites, perfil, presença, sair |
 | Presença | toque no mapa, QR code ou NFC por cômodo, e GPS só para "em casa" ou "fora" |
+| Comunicação | coruja, sino da casa e selos nas portas, ao vivo |
+| Notificações | prontas; o envio por Google e Apple ainda não foi testado de verdade |
 | Instalar (PWA) | pronto; conferido no Chromium, falta conferir em aparelhos de verdade |
 | Publicação | fluxo manual para o GitHub Pages, em `.github/workflows/publicar.yml` |
 | Guardar dados | Supabase, com cópia no aparelho; sem login, só no aparelho |
@@ -35,9 +37,12 @@ Para pôr no ar, veja `PUBLICAR.md`.
 1. **Arte 100% original.** Nada de imagens, logos, músicas, sons, nomes, frases ou
    fontes de filmes. Pegadas que andam e faixas com o nome fazem parte do app, a pedido
    do dono do projeto, mas com desenho nosso: seis pegadas próprias, e a faixa é uma
-   tira de papel rasgado com costura na cor da pessoa.
+   tira de papel rasgado com costura na cor da pessoa. A coruja que leva recados e o selo
+   de cera na porta também: desenhados pena a pena por código, sem copiar os de ninguém.
 2. **Nossos símbolos:** as *pegadas* marcam uma pessoa (dentro de um selo quando está
-   parada), a *tinta* revela e recolhe, a *rosa dos ventos* usa N, S, L e O.
+   parada), a *tinta* revela e recolhe, a *rosa dos ventos* usa N, S, L e O, a *coruja*
+   leva um recado a uma pessoa, o *sino* fala com todos e o *selo de cera* pede algo a
+   quem chega à porta.
 3. **Tudo é desenhado em SVG por código.** Sem fotos nem texturas prontas.
 4. **Celular primeiro.** Alvos de toque com 44px ou mais, sem rolagem lateral a
    partir de 320px, e funcionando com o aparelho deitado.
@@ -71,20 +76,22 @@ src/
   mapa/          caminho, passos, lugares, faixas, animação e folha com zoom
   ajustes/       animações, contraste, sons e instalação
   som/           sons feitos por código
+  correio/       coruja, sino, selos e notificações: regras, estado, desenhos e gavetas
   editor/        gestos, vista (zoom), alvos de toque e gavetas
   presenca/      quem está onde: leituras, regras, fila sem internet e sensores
   nuvem/         Supabase: cliente, consultas, sincronia da planta e estado ao vivo
   abertura/      cálculo da tinta (tinta.ts) e animação (Abertura.tsx)
   telas/         Casca (borda e navegação), as quatro telas e o convite
   telas/moradores/  formulários e blocos da tela Moradores
-  estilos/       tokens.css, base.css, telas.css, editor.css, mapa.css, moradores.css, fontes.css
+  estilos/       tokens.css, base.css, telas.css, editor.css, mapa.css, correio.css, moradores.css, fontes.css
 public/
-  sw.js                 guarda o app no aparelho, para abrir sem internet
+  sw.js                 guarda o app no aparelho, para abrir sem internet, e recebe as notificações
   manifesto.webmanifest nome, ícones e atalhos do app instalado
   icone.svg             o desenho; os icone-*.png são cópias dele em tamanhos fixos
   tela-*.jpg            telas de uma casa inventada, mostradas ao instalar
 supabase/
   migrations/    tabelas e regras de acesso
+  functions/     avisar: manda as notificações (Deno, um arquivo só)
   testes/        prova de que uma casa não lê a outra
 ```
 
@@ -193,6 +200,7 @@ Ficam em `localStorage` (`mapa-da-casa:ajustes`) e valem só no aparelho.
   pessoa vale mais que a do aparelho.
 - **Contraste:** 4,5:1 no normal e 7:1 no forte. `mapa.test.ts` confere as cores.
 - **Sons** começam desligados e são sintetizados na hora (`som/sons.ts`), sem arquivos.
+- **Notificações** têm escolhas próprias, também por aparelho (veja "Comunicação").
 
 ## Casa compartilhada
 
@@ -207,6 +215,9 @@ O passo a passo para configurar está em `SUPABASE.md`.
 | Desenhar a planta | não | não | sim |
 | Convidar, remover | não | não | sim |
 | Mudar perfil e presença | não | só os seus | só os seus |
+| Ler uma coruja | não | só quem manda e quem recebe | só quem manda e quem recebe |
+| Tocar o sino, pôr selo | não | sim | sim |
+| Trocar ou tirar um selo | não | só o que pôs | qualquer um |
 
 - **Ao criar uma tabela nova:** ligue o RLS, tire as permissões padrão, conceda só
   o necessário a `authenticated` e acrescente a tabela ao teste de isolamento. Um
@@ -221,7 +232,8 @@ O passo a passo para configurar está em `SUPABASE.md`.
   não vem linha nenhuma, nem aviso de que algo mudou.
 - **A casa nunca fica sem dono:** se ele sai, passa para quem mora há mais tempo. Se
   não sobra ninguém, a casa é apagada com a planta. A tela avisa antes.
-- **O tempo real só traz o assunto** ("planta", "membros", "presencas"), nunca o
+- **O tempo real só traz o assunto** ("planta", "membros", "presencas",
+  "correio"), nunca o
   conteúdo. A cada aviso o app lê de novo, passando pelas regras. O canal
   `casa:<id>` é privado, e só o banco fala nele.
 - **Nunca se grava por cima sem saber:** cada gravação da planta diz a versão que
@@ -290,6 +302,49 @@ rode no navegador vai precisar de uma função própria no banco.
 Rotas: `#/aqui/<segredo>` é o link da etiqueta, e `#/etiquetas` a folha para imprimir (só
 quem cuida da casa).
 
+## Comunicação
+
+Fica em `src/correio/`. Nenhuma tabela do correio é lida ou escrita direto pelo app: tudo
+passa por funções do banco (`mandar_coruja`, `tocar_sino`, `selar_comodo`, `ler_correio`...).
+
+- **Coruja:** recado de até 140 letras, para uma pessoa. Chega lacrado e some em 7 dias.
+  Nem o dono da casa lê a dos outros, e a casa não fica sabendo que alguém escreveu: o
+  aviso vai pelo canal `membro:<id>`, só dos dois. Só eles veem o voo.
+- **Entregue** quer dizer que chegou ao app ou ao aparelho; **lida**, que a pessoa tocou em
+  "Abrir".
+- **O voo não conta nada que o mapa já não mostre.** Quem não está à vista no andar fica
+  "além da beira do papel", e ninguém sabe se está fora, invisível ou em outro andar.
+- **Sino:** até 80 letras, para todos. Salta na tela por 30 minutos e some em 24 horas.
+- **Selo:** um por cômodo, de 5 minutos a 24 horas. Aparece em todas as portas do cômodo;
+  sem porta, no alto dele. É um pedido, e não uma tranca.
+- **Limites, no banco:** coruja, 5 por minuto para a mesma pessoa e 60 por hora no total;
+  sino, 1 por minuto e 10 por hora por pessoa, e 30 por hora na casa. Texto repetido em
+  seguida é recusado.
+- **O id nasce no app:** se a rede cair no meio, repetir o pedido não manda duas vezes.
+- **O correio não fica guardado no aparelho.** Sem internet ele não abre.
+- **Bateria:** nenhum relógio novo. O correio é relido por aviso, ao voltar ao app e junto
+  das presenças. O voo só gasta quadros por 2,6 segundos, e com "Reduzir animações" não
+  acontece.
+
+**Quem está invisível:**
+
+- lê sem que o remetente veja "entregue" ou "lida"; isso só aparece quando a pessoa volta a
+  se mostrar, com a hora da volta;
+- toca o sino e põe selos sem o nome, e o nome sai também dos que já tinha feito;
+- ao mandar uma coruja, revela que foi ela, mas não onde está. É a única exceção, e a tela
+  avisa antes.
+
+**Notificações** (instalação em `NOTIFICACOES.md`):
+
+- A função `avisar` pega do banco para quem mandar, cifra (RFC 8291) e entrega ao serviço do
+  navegador. Cada recado só pode ser avisado uma vez, e só por quem o escreveu.
+- As chaves de envio são criadas pela função e ficam em `chaves_de_aviso`, que o app não lê.
+- A notificação da coruja não leva o texto. Ligar, silenciar e escolher vale por aparelho.
+- Com o mapa na tela não há notificação: ele mesmo mostra. No Safari há sempre, porque ele
+  cancela a inscrição de quem recebe uma e não a mostra.
+- **"Verify JWT" fica desligado nessa função:** a confirmação de entrega chega sem login. A
+  função confere a sessão por conta própria.
+
 ## Modelo de dados
 
 Definido e comentado em `src/tipos/index.ts`.
@@ -323,14 +378,32 @@ Casa ─┬─ Andar ─┬─ Comodo
 - **Presença não guarda histórico**, só a última notícia e de quando ela é. Em casa
   sem cômodo conhecido é um estado válido.
 
-## Próximas etapas (sugestão)
+## Próximas etapas
 
-1. **Conferir em aparelhos de verdade**, sobretudo no iPhone: a lista está no passo 7 do
-   `PUBLICAR.md`.
-2. **Outros sensores**, se fizerem falta (veja "Presença").
+O dono pediu a ampliação abaixo em três etapas, **uma por vez**. Ao fim de cada uma: rodar
+os testes, atualizar este arquivo, dizer como testar e **esperar o OK dele**.
+
+1. **Comunicação:** feita, esperando o OK. Falta conferir em aparelhos de verdade.
+2. **Mapa vivo:** céu conforme a hora e o clima da cidade da casa (Open-Meteo), com dia,
+   noite e chuva; velas nos cômodos ocupados; nomes mágicos editáveis; vapor na cozinha,
+   estrelas no quarto e outras reações; animais da casa, postos à mão ou passeando como
+   enfeite, deixando claro que não é a posição real.
+3. **Casa completa:** modo quadro para tablet na parede (tela cheia, só leitura, tela sempre
+   ligada quando der, reconexão, acesso que o dono revoga); visitantes com convite que
+   expira sozinho, sem recados nem configurações; temas de época, começando pelo Natal, com
+   neve e luzes.
+
+Valem para todas: invisível não aparece em lugar nenhum, nem no quadro; permissões no banco;
+limite de avisos repetidos; dá para desligar animações e sons; cuidado com a bateria; nada
+do que funciona pode quebrar.
+
+Depois disso: conferir a lista do passo 7 do `PUBLICAR.md` em aparelhos de verdade, e outros
+sensores, se fizerem falta.
 
 ## Em aberto
 
+- **Notificações de verdade** nunca passaram pelo Google ou pela Apple: nos testes, a cifra
+  é aberta e conferida, e a entrega ao aparelho é simulada no Chromium.
 - **Cômodos em L, janelas e tamanho dos móveis:** ficaram fora do editor.
 - **Cópia de segurança:** sem login, a casa só existe neste navegador. Não há como
   exportar a planta.

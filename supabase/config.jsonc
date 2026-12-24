@@ -456,6 +456,11 @@
     }
   },
 
+  // A função confere a pessoa por conta própria, e a confirmação de entrega chega sem login.
+  "functions": {
+    "avisar": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

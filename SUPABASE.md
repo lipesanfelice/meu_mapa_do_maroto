@@ -15,19 +15,22 @@ convites ou presenças.
 
 ## 2. Preparar o banco
 
-São dois arquivos, **nesta ordem**:
+São três arquivos, **nesta ordem**:
 
 1. [`supabase/migrations/20261224130000_casa_compartilhada.sql`](supabase/migrations/20261224130000_casa_compartilhada.sql):
    casas, convites e as regras que protegem cada casa (Row Level Security).
 2. [`supabase/migrations/20261225120000_presenca_e_etiquetas.sql`](supabase/migrations/20261225120000_presenca_e_etiquetas.sql):
    etiquetas dos cômodos e "visto por último".
+3. [`supabase/migrations/20261226120000_correio.sql`](supabase/migrations/20261226120000_correio.sql):
+   corujas, sino, selos nas portas e notificações.
 
 Para cada um: abra **SQL Editor** no menu, crie uma consulta nova, copie **todo** o
 conteúdo, cole e toque em **Run**. Deve aparecer "Success. No rows returned".
 
-**Já tinha rodado o primeiro?** Rode só o segundo. O app novo não mostra as
-presenças sem ele. Rode cada arquivo uma vez só; se repetir, ele para com "already
-exists" sem estragar nada.
+**Já tinha rodado os primeiros?** Rode só os que faltam. Rode cada arquivo uma vez só; se
+repetir, ele para com "already exists" sem estragar nada. Sem o segundo, o app não mostra
+as presenças. Sem o terceiro, o mapa funciona como antes, e só o correio avisa que falta
+preparar o banco.
 
 ## 3. Escolher como as contas são criadas
 
@@ -100,12 +103,17 @@ preciso imprimir tudo de novo.
 
 Se um papel sumir ou for fotografado, "Trocar link" invalida só o daquele cômodo.
 
+## 9. Notificações com o app fechado (opcional)
+
+A coruja e o sino já funcionam com o mapa aberto. Para chegarem com ele fechado, siga o
+[NOTIFICACOES.md](NOTIFICACOES.md).
+
 ## Se algo não funcionar
 
 | O que aparece | O que fazer |
 | --- | --- |
 | "As contas estão desligadas" | Falta o `.env.local`, ou o app não foi reiniciado depois dele. No ar, faltam as variáveis na hospedagem. |
-| "O banco ainda não foi preparado", ou todos "sem informação" | Passo 2: confira se rodou os dois arquivos. |
+| "O banco ainda não foi preparado", ou todos "sem informação" | Passo 2: confira se rodou os três arquivos. |
 | "O envio de e-mails deste app ainda não está pronto" | Passo 3: desligue a confirmação ou configure o SMTP. |
 | O link do e-mail abre outro endereço | Passo 4. |
 | Tudo parou depois de um tempo sem uso | No plano grátis o Supabase pausa projetos parados. Reative no painel. |

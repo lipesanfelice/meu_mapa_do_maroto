@@ -2,6 +2,8 @@
  * Guarda o app no aparelho, para uma etiqueta lida sem internet abrir mesmo
  * assim. Só guarda os arquivos do próprio app: conversas com o banco não passam
  * por aqui. As páginas tentam a rede primeiro, para nunca prender uma versão velha.
+ *
+ * Também recebe as notificações, com o app fechado (veja src/correio).
  */
 const CAIXA = 'mapa-da-casa'
 const PAGINA = './'
@@ -51,4 +53,51 @@ self.addEventListener('fetch', (e) => {
     // O conteúdo é o mesmo para todos: um "Vary: Origin" do servidor não pode impedir o encontro.
     e.respondWith(caches.match(request, { ignoreVary: true }).then((r) => r ?? fetch(request)))
   }
+})
+
+/* ---- Notificações ---- */
+
+/** O Safari cancela as notificações de quem recebe uma e não a mostra. */
+const MOSTRA_SEMPRE = /^((?!chrome|chromium|android|firefox).)*safari/i.test(self.navigator.userAgent)
+
+self.addEventListener('push', (e) => {
+  let aviso = {}
+  try {
+    aviso = e.data.json()
+  } catch {
+    /* chegou vazio: mostra o aviso genérico */
+  }
+  e.waitUntil(Promise.all([mostrar(aviso), confirmar(aviso.recibo)]))
+})
+
+async function mostrar({ titulo, corpo, tipo, id }) {
+  const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  // Com o mapa na tela, quem mostra é ele.
+  if (!MOSTRA_SEMPRE && janelas.some((j) => j.visibilityState === 'visible')) return
+  await self.registration.showNotification(titulo ?? 'Mapa da Casa', {
+    body: corpo ?? 'Há novidades no mapa.',
+    icon: './icone-192.png',
+    lang: 'pt-BR',
+    tag: id,
+    data: { tipo, id },
+  })
+}
+
+/** Conta a quem mandou que a coruja chegou, mesmo com o app fechado. */
+async function confirmar(recibo) {
+  if (!recibo) return
+  const [endereco, codigo] = recibo.split('#')
+  await fetch(endereco, { method: 'POST', body: JSON.stringify({ recibo: codigo }) }).catch(() => {})
+}
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  e.waitUntil(
+    (async () => {
+      const [janela] = await self.clients.matchAll({ type: 'window' })
+      if (!janela) return self.clients.openWindow('./#/mapa?carta')
+      janela.postMessage({ abrir: e.notification.data })
+      return janela.focus()
+    })(),
+  )
 })

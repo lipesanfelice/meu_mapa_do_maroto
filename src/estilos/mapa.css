@@ -322,13 +322,57 @@
   pointer-events: none;
 }
 
-.mapa__recado span {
-  padding: 7px 16px 9px;
+.mapa__recado > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.mapa__recado > .sobre-o-mapa {
   background: var(--tinta);
   color: var(--papel-claro);
+  animation: surgir 0.25s ease-out;
+}
+
+.mapa__recado span {
+  display: block;
+  padding: 7px 14px 9px;
   line-height: 1.25;
   text-align: center;
-  animation: surgir 0.25s ease-out;
+  overflow-wrap: anywhere;
+}
+
+.mapa__recado button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 3px;
+  padding: 3px 13px 5px 9px;
+  border: 0;
+  border-radius: 9px 4px 11px 5px / 5px 10px 4px 9px;
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font: 500 1.1rem/1.2 var(--letra-texto);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+@media (max-width: 359px) {
+  .mapa__recado button {
+    flex-shrink: 1;
+    line-height: 1.05;
+    text-align: start;
+  }
+}
+
+.mapa__recado button .icone {
+  flex: none;
+  width: 26px;
+  height: 26px;
 }
 
 /* ---- Pessoas ---- */
@@ -384,7 +428,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
+  gap: 4px 10px;
   min-height: 56px;
   padding: 2px 8px 4px;
 }
@@ -392,12 +436,17 @@
 .estou-aqui > p:first-child {
   display: grid;
   flex: 1;
-  min-width: 130px;
+  min-width: 100px;
   line-height: 1.25;
 }
 
 .estou-aqui strong {
   font: 400 1.35rem/1.15 var(--letra-titulo);
+}
+
+.estou-aqui .estou-aqui__selo {
+  color: var(--tinta-lacre);
+  font-weight: 700;
 }
 
 .estou-aqui :is(.esperando, .erro, .estou-aqui__porta) {
@@ -458,6 +507,7 @@
   }
 
   .mapa__topo {
+    flex: none;
     flex-wrap: wrap;
   }
 
@@ -492,6 +542,13 @@
 
   .mapa--com-casa .estou-aqui {
     margin-top: auto;
+  }
+}
+
+/* Deitado falta altura: o nome da casa fica numa linha só. */
+@media (min-width: 600px) and (max-height: 500px) {
+  .mapa__topo .titulo {
+    white-space: nowrap;
   }
 }
 
