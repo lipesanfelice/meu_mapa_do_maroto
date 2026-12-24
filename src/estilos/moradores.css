@@ -366,8 +366,8 @@
 @media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
   .mapa.mapa--com-casa {
     display: grid;
-    grid-template: auto minmax(0, 1fr) / minmax(160px, 0.26fr) minmax(0, 1fr);
-    grid-template-areas: 'titulo planta' 'andares planta';
+    grid-template: auto auto minmax(0, 1fr) / minmax(180px, 0.3fr) minmax(0, 1fr);
+    grid-template-areas: 'titulo planta' 'andares planta' 'aqui planta';
     align-content: stretch;
     gap: 14px 24px;
   }
@@ -380,9 +380,253 @@
 
   .mapa--com-casa .mapa__andares {
     grid-area: andares;
-    flex-direction: column;
-    align-items: flex-start;
     justify-content: flex-start;
-    flex-wrap: nowrap;
+  }
+
+  .mapa--com-casa .estou-aqui {
+    grid-area: aqui;
+    align-self: end;
+  }
+}
+
+/* ---- Presença ---- */
+
+.presente--velho {
+  opacity: 0.5;
+}
+
+.toque {
+  fill: transparent;
+  stroke: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.toque:focus {
+  outline: none;
+}
+
+.toque[aria-pressed='true'],
+.toque:focus-visible {
+  stroke: var(--tinta-lacre);
+}
+
+.estou-aqui {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 60px;
+}
+
+.estou-aqui > p:first-child {
+  display: grid;
+  flex: 1;
+  min-width: 130px;
+  line-height: 1.25;
+}
+
+.estou-aqui strong {
+  font: 400 1.35rem/1.15 var(--letra-titulo);
+}
+
+.etiqueta--cheia,
+.etiqueta--cheia:hover,
+.etiqueta--cheia:active {
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+@media (hover: hover) {
+  .etiqueta--cheia:hover {
+    background: rgb(from var(--tinta) r g b / 0.85);
+  }
+}
+
+.estou-aqui .esperando,
+.estou-aqui .erro {
+  flex-basis: 100%;
+}
+
+.esperando {
+  color: var(--tinta-lacre);
+}
+
+.sem-noticias {
+  color: var(--tinta-lacre);
+}
+
+.lembrete {
+  padding: 10px 14px;
+  border-inline-start: 3px solid var(--tinta-ocre);
+  background: var(--papel-claro);
+}
+
+.confirmar--calmo {
+  border-color: var(--tinta);
+}
+
+/* ---- Etiquetas dos cômodos ---- */
+
+.etiquetas-da-casa {
+  display: grid;
+  align-content: start;
+  gap: 26px;
+}
+
+.etiquetas-da-casa .cabecalho {
+  justify-items: start;
+}
+
+.etiquetas-da-casa .cabecalho p {
+  max-width: 60ch;
+}
+
+.etiquetas-da-casa summary {
+  min-height: 44px;
+  padding: 9px 0;
+  cursor: pointer;
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 26px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartao-qr {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.cartao-qr__papel {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px 14px;
+  border: 3px double var(--tinta);
+  background: #fff;
+  color: var(--mesa);
+  text-align: center;
+}
+
+.cartao-qr__papel strong {
+  font: 400 1.7rem/1.1 var(--letra-titulo);
+  overflow-wrap: anywhere;
+}
+
+.cartao-qr__papel p {
+  line-height: 1.25;
+}
+
+.cartao-qr__papel small {
+  color: inherit;
+  font-size: 1rem;
+}
+
+.qr {
+  width: 100%;
+  max-width: 200px;
+}
+
+.cartao-qr__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 18px;
+}
+
+.cartao-qr__acoes .confirmar {
+  flex-basis: 100%;
+}
+
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.marcar input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--tinta);
+}
+
+.link-inteiro {
+  overflow-wrap: anywhere;
+}
+
+/* No papel sai só o cartão: nada de pergaminho, que gastaria tinta e atrapalharia a câmera. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  #raiz,
+  .mesa,
+  .camada,
+  .casca,
+  .conteudo {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    mask-image: none;
+  }
+
+  .mesa > :not(.camada),
+  .casca > :not(main),
+  .nao-imprime {
+    display: none !important;
+  }
+
+  .tela {
+    max-width: none;
+    padding: 0;
+    animation: none !important;
+  }
+
+  .cartoes {
+    display: block;
+    font-size: 0;
+  }
+
+  .cartao-qr {
+    display: inline-block;
+    width: 84mm;
+    margin: 0 4mm 8mm 0;
+    vertical-align: top;
+    break-inside: avoid;
+    font-size: 12pt;
+  }
+
+  .cartao-qr__papel {
+    height: 100mm;
+    align-content: center;
+  }
+
+  .cartao-qr__papel strong {
+    font-size: 22pt;
+  }
+
+  .cartao-qr__papel small {
+    font-size: 10pt;
+  }
+
+  .qr {
+    width: 52mm;
+    max-width: none;
   }
 }

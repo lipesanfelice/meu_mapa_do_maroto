@@ -1,24 +1,23 @@
 import { useState } from 'react'
 import { useLoja } from '../../casa/loja'
+import { BotaoLink } from '../../desenho/Botao'
 import { MarcaDaPessoa } from '../../desenho/Pegadas'
 import type { CasaCompartilhada, Perfil } from '../../nuvem/banco'
 import {
   irParaCasa, mudarPerfil, plantaDoAparelho, removerMorador, sairDaCasa, sairDaConta, usarPlantaDoAparelho, useNuvem,
 } from '../../nuvem/nuvem'
-import type { DadosDaCasa, Presenca } from '../../tipos'
+import { useAgora, usePresencas } from '../../presenca/presenca'
+import { descrever } from '../../presenca/regras'
 import { Convites } from './Convites'
+import { Localizacao } from './Localizacao'
 import { MinhaPresenca } from './MinhaPresenca'
 import { NovaCasa } from './NovaCasa'
 import { CamposDoPerfil, Confirmar, Erro, Formulario, usePedido } from './partes'
 
-export function ondeEsta(p: Presenca | undefined, dados: DadosDaCasa): string {
-  if (p?.situacao === 'fora') return 'fora de casa'
-  if (p?.situacao !== 'em_casa') return 'sem informação'
-  return dados.comodos.find((c) => c.id === p.comodoId)?.nome ?? 'em casa'
-}
-
 export function Casa({ casa }: { casa: CasaCompartilhada }) {
-  const { casas, presencas, minha, planta } = useNuvem()
+  const { casas, invisivel, planta } = useNuvem()
+  const { de } = usePresencas()
+  const agora = useAgora()
   const { dados } = useLoja()
   const [outra, setOutra] = useState(false)
   const [editando, setEditando] = useState(false)
@@ -50,8 +49,8 @@ export function Casa({ casa }: { casa: CasaCompartilhada }) {
                   {m.id === casa.eu.id && ' (você)'}
                   {m.papel === 'dono' && <small> cuida da casa</small>}
                   <span>
-                    {ondeEsta(presencas.find((p) => p.moradorId === m.id), dados)}
-                    {m.id === casa.eu.id && minha?.invisivel && ', invisível'}
+                    {descrever(de(m.id), (id) => dados.comodos.find((c) => c.id === id)?.nome, agora)}
+                    {m.id === casa.eu.id && invisivel && ', invisível'}
                   </span>
                 </div>
                 {m.id === casa.eu.id ? (
@@ -69,11 +68,19 @@ export function Casa({ casa }: { casa: CasaCompartilhada }) {
           </ul>
         </section>
         {souDono && <Convites key={casa.id} />}
+        {souDono && (
+          <section className="bloco">
+            <h2>Etiquetas dos cômodos</h2>
+            <p>Um QR code para cada cômodo. Quem mora aqui aponta a câmera e aparece nele.</p>
+            <BotaoLink para="/etiquetas" semente={12}>Ver as etiquetas</BotaoLink>
+          </section>
+        )}
       </div>
 
       <div className="casa-aberta__coluna">
         {sobrando && <PlantaSobrando comodos={sobrando.comodos.length} />}
         <MinhaPresenca />
+        <Localizacao />
         <section className="bloco">
           <h2>Sua conta</h2>
           <button type="button" className="ligacao" onClick={() => setOutra(true)}>Criar outra casa</button>

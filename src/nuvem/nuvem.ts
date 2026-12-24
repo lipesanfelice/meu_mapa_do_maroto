@@ -7,9 +7,10 @@
 import type { AuthChangeEvent, RealtimeChannel, Session } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
 import { CHAVE_DO_APARELHO, armazemDoAparelho, lerGuardado, loja } from '../casa/loja'
+import { limparPontos } from '../presenca/localizacao'
 import type { CasaId, DadosDaCasa, MoradorId, Presenca } from '../tipos'
 import * as banco from './banco'
-import type { CasaCompartilhada, Convite, MinhaPresenca, Perfil } from './banco'
+import type { CasaCompartilhada, Convite, Perfil } from './banco'
 import { enderecoDoApp, erroNoEndereco, pessoaGuardada, supabase } from './cliente'
 import { frase } from './erros'
 import { criarSincronia, igual, type SituacaoDaPlanta } from './sincronia'
@@ -23,14 +24,18 @@ export interface EstadoDaNuvem {
   casas: CasaCompartilhada[] | null
   casa: CasaCompartilhada | null
   planta: SituacaoDaPlanta | null
+  /** Como estão no banco. As telas usam `usePresencas()`, que soma o que ainda não foi enviado. */
   presencas: Presenca[]
-  minha: MinhaPresenca | null
+  /** null: ainda não se sabe. */
+  invisivel: boolean | null
+  /** A última leitura das presenças falhou: o que está na tela pode ter mudado. */
+  semNoticias: boolean
   convites: Convite[]
   /** Aviso geral, que não pertence a nenhum formulário. */
   aviso: string | null
 }
 
-const VAZIO = { casas: null, casa: null, planta: null, presencas: [], minha: null, convites: [] }
+const VAZIO = { casas: null, casa: null, planta: null, presencas: [], invisivel: null, semNoticias: false, convites: [] }
 
 let estado: EstadoDaNuvem = {
   conta: supabase ? 'carregando' : 'desligada',
@@ -59,7 +64,9 @@ export const podeDesenhar = (e: EstadoDaNuvem) => !e.casa || e.casa.eu.papel ===
 
 const armazem = armazemDoAparelho()
 const ATUAL = 'mapa-da-casa:atual'
-const CONVITE = 'mapa-da-casa:convite'
+const DESTINO = 'mapa-da-casa:destino'
+/** A própria presença, para o app abrir sem rede. */
+const MINHA = 'mapa-da-casa:minha'
 /** A última lista de casas lida, para o app abrir sem rede. */
 const CASAS = 'mapa-da-casa:casas'
 const chaveDaCasa = (id: CasaId) => `${CHAVE_DO_APARELHO}:${id}`
@@ -72,11 +79,14 @@ function tentar<T>(f: () => T): T | null {
   }
 }
 
-/** O convite sobrevive a criar a conta, mesmo que a confirmação abra em outra aba. */
-export const conviteGuardado = {
-  ler: () => tentar(() => armazem?.getItem(CONVITE) ?? null),
-  guardar: (segredo: string) => void tentar(() => armazem?.setItem(CONVITE, segredo)),
-  esquecer: () => void tentar(() => armazem?.removeItem(CONVITE)),
+/**
+ * Convite ou etiqueta aberta sem login: a rota espera a pessoa entrar ou criar a
+ * conta, mesmo que a confirmação do e-mail abra em outra aba.
+ */
+export const destinoGuardado = {
+  ler: () => tentar(() => armazem?.getItem(DESTINO) ?? null),
+  guardar: (rota: string) => void tentar(() => armazem?.setItem(DESTINO, rota)),
+  esquecer: () => void tentar(() => armazem?.removeItem(DESTINO)),
 }
 
 /** Apaga deste aparelho as cópias de casas a que a pessoa não tem mais acesso. */
@@ -87,6 +97,7 @@ function limparCopias(manter: CasaId[]) {
       const deCasa = /^mapa-da-casa:casa:[0-9a-f-]{36}/.test(k)
       if (deCasa && !ficam.some((f) => k.startsWith(f))) localStorage.removeItem(k)
     }
+    limparPontos(localStorage, manter)
   })
 }
 
@@ -108,7 +119,7 @@ function fecharCasa() {
   if (canal) void supabase?.removeChannel(canal)
   canal = null
   loja.abrir(CHAVE_DO_APARELHO)
-  mudar({ casa: null, planta: null, presencas: [], minha: null, convites: [] })
+  mudar({ casa: null, planta: null, presencas: [], invisivel: null, semNoticias: false, convites: [] })
 }
 
 function abrirCasa(casa: CasaCompartilhada) {
@@ -139,14 +150,21 @@ function abrirCasa(casa: CasaCompartilhada) {
     })
 }
 
-async function lerPresencas() {
+export async function lerPresencas() {
   const { casa } = estado
   if (!casa) return
   try {
     const lidas = await banco.lerPresencas(casa.id, casa.eu.id)
-    if (estado.casa?.id === casa.id) mudar(lidas)
+    if (estado.casa?.id !== casa.id) return
+    mudar({ ...lidas, semNoticias: false })
+    const presenca = lidas.presencas.find((p) => p.moradorId === casa.eu.id)
+    tentar(() => armazem?.setItem(MINHA, JSON.stringify({ casaId: casa.id, presenca, invisivel: lidas.invisivel })))
   } catch {
-    /* a próxima atualização tenta de novo */
+    if (estado.casa?.id !== casa.id) return
+    // Tenta de novo no próximo minuto. Até lá, vale o que já se sabia.
+    const copia = estado.invisivel === null && tentar(() => JSON.parse(armazem?.getItem(MINHA) ?? 'null'))
+    const minha = copia && copia.casaId === casa.id && copia.presenca
+    mudar({ semNoticias: true, ...(minha && { presencas: [copia.presenca], invisivel: copia.invisivel }) })
   }
 }
 
@@ -229,6 +247,9 @@ if (supabase) {
   }
   document.addEventListener('visibilitychange', voltou)
   window.addEventListener('online', voltou)
+  window.addEventListener('offline', () => estado.casa && mudar({ semNoticias: true }))
+  // Um aviso do tempo real pode se perder, por exemplo com o servidor acordando.
+  setInterval(() => document.visibilityState === 'visible' && void lerPresencas(), 60_000)
 }
 
 export async function entrar(email: string, password: string) {
@@ -274,7 +295,8 @@ export async function sairDaConta(mesmoAssim = false): Promise<boolean> {
   limparCopias([])
   tentar(() => armazem?.removeItem(ATUAL))
   tentar(() => armazem?.removeItem(CASAS))
-  conviteGuardado.esquecer()
+  tentar(() => armazem?.removeItem(MINHA))
+  destinoGuardado.esquecer()
   mudar({ conta: 'fora', ...VAZIO })
   return true
 }
@@ -339,19 +361,28 @@ export async function mudarPerfil(perfil: Perfil) {
 }
 
 /** Mostra na hora; se o banco não aceitar, volta ao que era. */
-export async function mudarPresenca(m: Partial<MinhaPresenca>) {
+export async function mudarInvisivel(invisivel: boolean) {
   const { eu } = minhaCasa()
-  const { minha, presencas } = estado
-  if (!minha) return
-  const nova = { ...minha, ...m }
-  const linha = { moradorId: eu.id, desde: new Date().toISOString(), situacao: nova.situacao, comodoId: nova.comodoId } as Presenca
-  mudar({ minha: nova, presencas: [...presencas.filter((p) => p.moradorId !== eu.id), linha] })
+  const antes = estado.invisivel
+  mudar({ invisivel })
   try {
-    await banco.mudarPresenca(eu.id, nova)
+    await banco.mudarInvisivel(eu.id, invisivel)
   } catch (e) {
-    mudar({ minha, presencas })
+    mudar({ invisivel: antes })
     throw e
   }
+  await lerPresencas()
+}
+
+/** Abre uma casa que talvez ainda não esteja na lista deste aparelho. */
+export async function verCasa(id: CasaId) {
+  if (estado.casas?.some((c) => c.id === id)) irParaCasa(id)
+  else await lerCasas(id)
+}
+
+/** O banco confere os cômodos pela planta dele: manda antes o que falta. */
+export const enviarPlanta = async () => {
+  if (sincronia?.pendente()) await sincronia.sincronizar()
 }
 
 export async function convidar(horas: number): Promise<string> {
@@ -367,7 +398,7 @@ export async function cancelarConvite(id: string) {
 
 export async function aceitarConvite(segredo: string, perfil: Perfil) {
   const id = await banco.aceitarConvite(segredo, perfil)
-  conviteGuardado.esquecer()
+  destinoGuardado.esquecer()
   await lerCasas(id)
 }
 

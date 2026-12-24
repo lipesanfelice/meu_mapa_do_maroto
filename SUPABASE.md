@@ -15,15 +15,19 @@ convites ou presenças.
 
 ## 2. Preparar o banco
 
-1. No menu, abra **SQL Editor** e crie uma consulta nova.
-2. Copie **todo** o conteúdo de
-   [`supabase/migrations/20261224130000_casa_compartilhada.sql`](supabase/migrations/20261224130000_casa_compartilhada.sql),
-   cole e toque em **Run**.
-3. Deve aparecer "Success. No rows returned".
+São dois arquivos, **nesta ordem**:
 
-O arquivo cria as tabelas e as regras que protegem cada casa (Row Level
-Security). Rode uma vez só. Se rodar de novo, ele para com "already exists" sem
-estragar nada.
+1. [`supabase/migrations/20261224130000_casa_compartilhada.sql`](supabase/migrations/20261224130000_casa_compartilhada.sql):
+   casas, convites e as regras que protegem cada casa (Row Level Security).
+2. [`supabase/migrations/20261225120000_presenca_e_etiquetas.sql`](supabase/migrations/20261225120000_presenca_e_etiquetas.sql):
+   etiquetas dos cômodos e "visto por último".
+
+Para cada um: abra **SQL Editor** no menu, crie uma consulta nova, copie **todo** o
+conteúdo, cole e toque em **Run**. Deve aparecer "Success. No rows returned".
+
+**Já tinha rodado o primeiro?** Rode só o segundo. O app novo não mostra as
+presenças sem ele. Rode cada arquivo uma vez só; se repetir, ele para com "already
+exists" sem estragar nada.
 
 ## 3. Escolher como as contas são criadas
 
@@ -80,17 +84,31 @@ Nunca a ponha no `.env.local`, no código ou em uma conversa.
 ## 7. Pôr no ar
 
 Um convite com `localhost` só abre no seu computador. Para os moradores
-usarem, o app precisa de um endereço na internet. Em Vercel, Netlify ou
+usarem, o app precisa de um endereço na internet, com **https**: sem ele, o
+navegador não oferece a localização nem abre o app sem internet. Em Vercel, Netlify ou
 Cloudflare Pages: ligue o repositório, use `npm run build` como comando e `dist`
 como pasta, e cadastre as duas variáveis do passo 5. Depois, volte ao passo 4 com
 o endereço novo.
+
+## 8. Imprimir as etiquetas
+
+**Só depois do passo 7.** O QR code contém o endereço do app: se ele mudar, é
+preciso imprimir tudo de novo.
+
+1. Em **Moradores → Etiquetas dos cômodos**, toque em **Imprimir**. Cabem quatro por
+   folha A4.
+2. Cole uma em cada cômodo e teste com a câmera do celular.
+3. Para NFC, use etiquetas NTAG213 ou maiores. Toque em "Copiar link" e grave-o com
+   um app de NFC, como registro do tipo link (URL).
+
+Se um papel sumir ou for fotografado, "Trocar link" invalida só o daquele cômodo.
 
 ## Se algo não funcionar
 
 | O que aparece | O que fazer |
 | --- | --- |
 | "As contas estão desligadas" | Falta o `.env.local`, ou o app não foi reiniciado depois dele. No ar, faltam as variáveis na hospedagem. |
-| "O banco ainda não foi preparado" | Refaça o passo 2. |
+| "O banco ainda não foi preparado", ou todos "sem informação" | Passo 2: confira se rodou os dois arquivos. |
 | "O envio de e-mails deste app ainda não está pronto" | Passo 3: desligue a confirmação ou configure o SMTP. |
 | O link do e-mail abre outro endereço | Passo 4. |
 | Tudo parou depois de um tempo sem uso | No plano grátis o Supabase pausa projetos parados. Reative no painel. |

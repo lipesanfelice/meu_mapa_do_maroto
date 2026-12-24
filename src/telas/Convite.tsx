@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { Botao, BotaoLink } from '../desenho/Botao'
 import { verConvite, type ConviteAberto, type Perfil } from '../nuvem/banco'
 import { frase } from '../nuvem/erros'
-import { aceitarConvite, conviteGuardado, irParaCasa, useNuvem } from '../nuvem/nuvem'
+import { aceitarConvite, destinoGuardado, irParaCasa, useNuvem } from '../nuvem/nuvem'
 import { Abrindo } from './Abrindo'
 import { quando } from './moradores/Convites'
 import { Entrada } from './moradores/Entrada'
@@ -21,7 +21,7 @@ export function Convite() {
 
   // Guardado enquanto a pessoa cria a conta; a Casca traz de volta para cá.
   useEffect(() => {
-    if (conta === 'fora') conviteGuardado.guardar(segredo)
+    if (conta === 'fora') destinoGuardado.guardar(`/convite/${segredo}`)
   }, [conta, segredo])
 
   const ler = useCallback(() => {
@@ -30,7 +30,7 @@ export function Convite() {
     verConvite(segredo).then(
       (c) => {
         setConvite(c)
-        if (!c) conviteGuardado.esquecer()
+        if (!c) destinoGuardado.esquecer()
       },
       (e) => setFalha(frase(e)),
     )
@@ -38,7 +38,7 @@ export function Convite() {
   useEffect(ler, [ler])
 
   const desistir = () => {
-    conviteGuardado.esquecer()
+    destinoGuardado.esquecer()
     navegar('/')
   }
 
@@ -94,7 +94,7 @@ export function Convite() {
         </p>
       </header>
       {convite.jaMoro ? (
-        <Botao semente={5} onClick={() => { conviteGuardado.esquecer(); irParaCasa(convite.casaId); irParaMapa() }}>Ver o mapa</Botao>
+        <Botao semente={5} onClick={() => { destinoGuardado.esquecer(); irParaCasa(convite.casaId); irParaMapa() }}>Ver o mapa</Botao>
       ) : (
         <div className="com-ligacoes">
           <Formulario ocupado={ocupado} erro={erro} botao="Entrar na casa" aoEnviar={() => rodar(async () => {

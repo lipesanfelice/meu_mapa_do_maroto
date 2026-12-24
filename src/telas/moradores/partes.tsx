@@ -118,7 +118,10 @@ export function Confirmar({ rotulo, explicacao, sim, aoConfirmar }: {
       <p>{explicacao}</p>
       <Erro>{erro}</Erro>
       <div className="etiquetas">
-        <button type="button" className="etiqueta etiqueta--perigo" disabled={ocupado} autoFocus onClick={() => rodar(aoConfirmar)}>{sim}</button>
+        <button type="button" className="etiqueta etiqueta--perigo" disabled={ocupado} autoFocus onClick={() => rodar(async () => {
+          await aoConfirmar()
+          setAberto(false)
+        })}>{sim}</button>
         <button type="button" className="etiqueta" onClick={() => setAberto(false)}>Agora não</button>
       </div>
     </div>

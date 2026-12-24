@@ -22,9 +22,9 @@ npm run build    # confere os tipos e gera dist/
 | Início | pronto (capa) |
 | Editor | pronto |
 | Mapa | mostra a planta e as pegadas de quem está em cada cômodo, ao vivo; sem zoom |
-| Moradores | contas, convites, perfil, presença marcada à mão, sair |
+| Moradores | contas, convites, perfil, presença, sair |
+| Presença | toque no mapa, QR code ou NFC por cômodo, e GPS só para "em casa" ou "fora" |
 | Guardar dados | Supabase, com cópia no aparelho; sem login, só no aparelho |
-| Localização automática | fora de propósito, fica para depois |
 
 ## Regras que valem sempre
 
@@ -52,6 +52,8 @@ npm run build    # confere os tipos e gera dist/
   chamada a servidores de terceiros.
 - **Supabase** para contas, banco e tempo real. É a única conversa com fora, e só
   existe se as variáveis do `.env.example` estiverem preenchidas.
+- **uqr** desenha os QR codes no próprio aparelho: o link secreto não passa por nenhum
+  site de gerar código.
 
 ## Onde fica cada coisa
 
@@ -63,11 +65,13 @@ src/
   casa/          geometria, operações, catálogo de móveis e modelos, loja
   planta/        desenha um andar a tinta (usado no Editor e no Mapa)
   editor/        gestos, vista (zoom), alvos de toque e gavetas
+  presenca/      quem está onde: leituras, regras, fila sem internet e sensores
   nuvem/         Supabase: cliente, consultas, sincronia da planta e estado ao vivo
   abertura/      cálculo da tinta (tinta.ts) e animação (Abertura.tsx)
   telas/         Casca (borda e navegação), as quatro telas e o convite
   telas/moradores/  formulários e blocos da tela Moradores
   estilos/       tokens.css, base.css, telas.css, editor.css, moradores.css, fontes.css
+public/sw.js     guarda o app no aparelho, para abrir sem internet
 supabase/
   migrations/    tabelas e regras de acesso
   testes/        prova de que uma casa não lê a outra
@@ -166,7 +170,7 @@ O passo a passo para configurar está em `SUPABASE.md`.
   não ficar em registros de servidor. Remover alguém, ou o dono sair, cancela os
   convites abertos, para ninguém voltar por um link antigo.
 - **Invisível é igual a "sem informação"** para os outros, inclusive para o dono:
-  não vem linha nenhuma, nem aviso de que algo mudou. "Desde" recomeça ao reaparecer.
+  não vem linha nenhuma, nem aviso de que algo mudou.
 - **A casa nunca fica sem dono:** se ele sai, passa para quem mora há mais tempo. Se
   não sobra ninguém, a casa é apagada com a planta. A tela avisa antes.
 - **O tempo real só traz o assunto** ("planta", "membros", "presencas"), nunca o
@@ -182,6 +186,61 @@ O passo a passo para configurar está em `SUPABASE.md`.
 - **Sair da conta, ou da casa, apaga as cópias** deste aparelho.
 - **Login por e-mail e senha**, porque o envio de e-mails embutido no Supabase só
   entrega para a equipe do projeto. Com SMTP próprio, dá para trocar por link.
+
+## Presença
+
+Tudo fica em `src/presenca/`, separado das telas e do banco.
+
+```
+toque no mapa ─┐
+QR code / NFC ─┼─> Leitura ─> central ─> banco ─> os outros moradores
+GPS ───────────┤             (regras,
+sensor futuro ─┘              fila)
+```
+
+| Arquivo | Papel |
+| --- | --- |
+| `leitura.ts` | o contrato: o que é uma `Leitura` e o que é um `Sensor` |
+| `regras.ts` | funções puras: 30 minutos, o que vale mais, como descrever |
+| `central.ts` | recebe leituras de qualquer fonte, guarda a última sem internet e envia |
+| `localizacao.ts` | o único sensor de hoje, o GPS |
+| `presenca.ts` | liga tudo ao app; é onde fica a lista `SENSORES` |
+
+**Para acrescentar um sensor** (Bluetooth, porta, Wi-Fi): crie um arquivo que cumpra
+`Sensor` e ponha-o em `SENSORES`. `central.test.ts` tem um exemplo. Um sensor que não
+rode no navegador vai precisar de uma função própria no banco.
+
+- **Sem histórico:** há uma linha por morador, com a última notícia. Sem internet, a
+  fila guarda uma leitura só, e nunca uma lista.
+- **Coordenadas não saem do aparelho.** Cada pessoa marca "estou em casa agora", e o
+  ponto fica no `localStorage` dela. O banco só recebe "em casa" ou "fora", e um teste
+  confere que não existe coluna para mais nada.
+- **Na dúvida, o GPS não muda nada.** A conta usa a margem de erro que o aparelho
+  informa; "fora" precisa de duas leituras seguidas. Raio de 80 m.
+- **A palavra da pessoa vale mais:** por 10 minutos, um sensor não contradiz um toque
+  ou uma etiqueta. E o GPS confirma a casa sem apagar o cômodo.
+- **Dois relógios por pessoa:** `visto_em` (a casa) e `comodo_em` (o cômodo). Daí
+  "em casa, visto por último há 45 min: Sala".
+- **O app manda a idade da leitura, não a hora**, e o banco devolve a idade também.
+  Relógio errado no celular não atrapalha, e uma leitura atrasada não passa por cima
+  de uma mais nova.
+- **Invisível pausa o GPS.** Ao reaparecer, o que tiver mais de 30 minutos some, para
+  "visto por último" não contar por onde a pessoa andou escondida.
+- **Permissão:** o navegador só é perguntado depois de um toque, nunca ao abrir o app.
+- **Etiquetas:** o segredo fica legível para o dono, que precisa reimprimir. Sozinho não
+  abre nada: só marca quem já é membro. Não muda ao editar a planta. O segredo sai do
+  endereço depois de usado, para uma aba reaberta não marcar a pessoa de novo.
+- **No mapa são dois toques:** escolher o cômodo e "Estou aqui". Assim, olhar o mapa
+  não move ninguém.
+- **O navegador não rastreia em segundo plano.** A tela diz isso ao lado do botão que
+  liga a localização. Com o app aberto, lê a cada 2 minutos.
+- **`public/sw.js`** só guarda os arquivos do app, e as páginas tentam a rede primeiro.
+  Se mudar algo nele, teste abrir uma etiqueta sem internet com o app fechado.
+- **O tempo real pode perder avisos** quando o servidor acaba de acordar. Por isso o app
+  relê as presenças a cada minuto enquanto está na tela.
+
+Rotas: `#/aqui/<segredo>` é o link da etiqueta, e `#/etiquetas` a folha para imprimir (só
+quem cuida da casa).
 
 ## Modelo de dados
 
@@ -213,13 +272,13 @@ Casa ─┬─ Andar ─┬─ Comodo
 - **`DadosDaCasa` é só a planta.** Moradores e presenças vêm do banco, por
   `useNuvem()`. A presença aponta para um cômodo que pode já ter sido apagado: aí a
   pessoa aparece só como "em casa".
-- **Presença não guarda histórico**, só a situação atual e desde quando. Em casa
+- **Presença não guarda histórico**, só a última notícia e de quando ela é. Em casa
   sem cômodo conhecido é um estado válido.
 
 ## Próximas etapas (sugestão)
 
 1. **Mapa:** zoom e arrastar (dá para reusar `editor/vista.ts`).
-2. **Localização**, por último.
+2. **Outros sensores**, se fizerem falta (veja "Presença").
 
 ## Em aberto
 
@@ -230,6 +289,7 @@ Casa ─┬─ Andar ─┬─ Comodo
   painel do Supabase já leva perfil e presença junto.
 - **Só o dono desenha.** Se mais gente precisar, a sincronia terá de juntar mudanças
   em vez de pedir para escolher uma.
-- **Privacidade, a decidir antes da localização:** já vale que cada pessoa marca a
-  própria presença, pode ficar invisível, e ninguém vê histórico. Falta decidir como
-  a pessoa liga e desliga a detecção automática.
+- **Quem mora em duas casas** tem uma presença em cada. Marcar um cômodo em uma não
+  tira a pessoa da outra; os 30 minutos resolvem sozinhos.
+- **Gravar a NFC pelo próprio app** só é possível no Chrome do Android. Por ora, o app
+  copia o link e a pessoa grava com outro app.

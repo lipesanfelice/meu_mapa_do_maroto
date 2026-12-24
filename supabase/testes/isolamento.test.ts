@@ -35,7 +35,10 @@ async function pessoa(nome: string) {
 
 type Pessoa = Awaited<ReturnType<typeof pessoa>>
 
-async function novaCasa(p: Pessoa, nome: string, planta: object = { segredo: nome }) {
+/** Uma planta com o mínimo que as regras do banco olham. */
+const comComodos = (nome: string) => ({ segredo: nome, comodos: ['c1', 'c2', 'c3'].map((id) => ({ id })) })
+
+async function novaCasa(p: Pessoa, nome: string, planta: object = comComodos(nome)) {
   const id = crypto.randomUUID()
   const { error } = await p.c.rpc('criar_casa', {
     p_id: id, p_nome: nome, p_planta: planta, p_morador: 'Dono', p_tinta: 'anil', p_pegada: 'bota',
@@ -52,6 +55,9 @@ async function convite(p: Pessoa, casa: string, horas = 24) {
 
 const aceitar = (p: Pessoa, segredo: string, nome = 'Morador') =>
   p.c.rpc('aceitar_convite', { p_segredo: segredo, p_nome: nome, p_tinta: 'lacre', p_pegada: 'pata' })
+
+const marcar = (p: Pessoa, casa: string, situacao: string, comodo: string | null = null, mais: object = {}) =>
+  p.c.rpc('marcar_presenca', { p_casa: casa, p_situacao: situacao, p_comodo: comodo, ...mais })
 
 const membroDe = async (p: Pessoa, casa: string, user = p.id) =>
   (await p.c.from('membros').select('*').eq('casa_id', casa).eq('user_id', user).maybeSingle()).data
@@ -81,7 +87,16 @@ beforeAll(async () => {
   expect((await aceitar(bia, await convite(ana, casa), 'Bia')).error).toBeNull()
   membroAna = (await membroDe(ana, casa)).id
   membroBia = (await membroDe(bia, casa)).id
-  await ana.c.from('presencas').update({ situacao: 'em_casa', comodo_id: 'c1' }).eq('membro_id', membroAna)
+  expect((await marcar(ana, casa, 'em_casa', 'c1')).error).toBeNull()
+
+  // Recém-ligado, o servidor de tempo real perde os primeiros avisos. Espera acordar.
+  const avisos: string[] = []
+  await escutar(ana, casa, avisos)
+  for (let i = 0; i < 20 && !avisos.length; i++) {
+    await ana.c.from('membros').update({ nome: 'Ana' }).eq('id', membroAna)
+    await ate(() => avisos.length > 0, 1000)
+  }
+  await ana.c.removeAllChannels()
 })
 
 afterAll(async () => {
@@ -124,7 +139,8 @@ describe('quem é de outra casa', () => {
     const e = estranho.c
     expect((await e.from('plantas').update({ dados: {} }).eq('casa_id', casa).select()).data).toEqual([])
     expect((await e.from('membros').update({ nome: 'X' }).eq('id', membroAna).select()).data).toEqual([])
-    expect((await e.from('presencas').update({ situacao: 'fora' }).eq('membro_id', membroAna).select()).data).toEqual([])
+    expect((await e.from('presencas').update({ invisivel: true }).eq('membro_id', membroAna).select()).data).toEqual([])
+    expect((await marcar(estranho, casa, 'fora')).error?.message).toBe('sem_acesso')
     expect((await e.from('membros').delete().eq('casa_id', casa).select()).data).toEqual([])
     const entrar = { casa_id: casa, user_id: estranho.id, papel: 'dono', nome: 'X', tinta: 'anil', pegada: 'pe' }
     expect((await e.from('membros').insert(entrar)).error?.code).toBe('42501')
@@ -137,7 +153,7 @@ describe('quem é de outra casa', () => {
     expect((await e.rpc('criar_casa', {
       p_id: casa, p_nome: 'X', p_planta: {}, p_morador: 'X', p_tinta: 'anil', p_pegada: 'pe',
     })).error?.code).toBe('23505')
-    expect((await ana.c.from('plantas').select('dados').eq('casa_id', casa).single()).data).toEqual({ dados: { segredo: 'Casa da Ana' } })
+    expect((await ana.c.from('plantas').select('dados').eq('casa_id', casa).single()).data).toEqual({ dados: comComodos('Casa da Ana') })
     expect((await ana.c.from('membros').select('id').eq('casa_id', casa)).data).toHaveLength(2)
   })
 
@@ -163,7 +179,7 @@ describe('quem é de outra casa', () => {
     expect(proprio.situacao).toBe('SUBSCRIBED')
     expect(fora.situacao).toBe('CHANNEL_ERROR')
 
-    await ana.c.from('plantas').update({ dados: { segredo: 'nova parede' } }).eq('casa_id', casa)
+    await ana.c.from('plantas').update({ dados: comComodos('nova parede') }).eq('casa_id', casa)
     expect(await ate(() => daBia.length > 0)).toBe(true)
     // O aviso diz só que mudou, sem o conteúdo.
     expect(daBia[0]).toContain('planta')
@@ -182,7 +198,7 @@ describe('quem é de outra casa', () => {
 
 test('sem login, nada abre', async () => {
   const v = visitante()
-  for (const tabela of ['casas', 'plantas', 'membros', 'presencas', 'convites']) {
+  for (const tabela of ['casas', 'plantas', 'membros', 'presencas', 'convites', 'etiquetas']) {
     expect((await v.from(tabela).select('*')).error?.code, tabela).toBe('42501')
   }
   expect((await v.rpc('ver_convite', { p_segredo: await convite(ana, casa) })).error?.code).toBe('42501')
@@ -227,7 +243,9 @@ describe('dentro da casa', () => {
   test('só o dono desenha, e ninguém mexe no perfil ou na presença do outro', async () => {
     expect((await bia.c.from('plantas').update({ dados: {} }).eq('casa_id', casa).select()).data).toEqual([])
     expect((await bia.c.from('membros').update({ nome: 'X' }).eq('id', membroAna).select()).data).toEqual([])
-    expect((await ana.c.from('presencas').update({ situacao: 'fora' }).eq('membro_id', membroBia).select()).data).toEqual([])
+    expect((await ana.c.from('presencas').update({ invisivel: true }).eq('membro_id', membroBia).select()).data).toEqual([])
+    // A situação só muda pela função, que é sempre sobre quem pede.
+    expect((await bia.c.from('presencas').update({ situacao: 'fora' }).eq('membro_id', membroBia)).error?.code).toBe('42501')
     expect((await bia.c.from('membros').update({ papel: 'dono' }).eq('id', membroBia)).error?.code).toBe('42501')
     expect((await bia.c.from('membros').delete().eq('id', membroAna).select()).data).toEqual([])
     expect((await bia.c.from('membros').update({ nome: 'Bia', tinta: 'amora', pegada: 'ave' }).eq('id', membroBia).select()).data).toHaveLength(1)
@@ -237,7 +255,7 @@ describe('dentro da casa', () => {
     const minha = () => bia.c.from('presencas').select('*').eq('membro_id', membroBia).single()
     const vista = async () => (await ana.c.from('presencas').select('*').eq('membro_id', membroBia)).data
     const mudar = (m: object) => bia.c.from('presencas').update(m).eq('membro_id', membroBia)
-    await mudar({ situacao: 'em_casa', comodo_id: 'c2' })
+    await marcar(bia, casa, 'em_casa', 'c2')
     expect(await vista()).toHaveLength(1)
 
     await mudar({ invisivel: true })
@@ -247,7 +265,7 @@ describe('dentro da casa', () => {
     const avisos: string[] = []
     const { situacao } = await escutar(ana, casa, avisos)
     expect(situacao).toBe('SUBSCRIBED')
-    await mudar({ comodo_id: 'c3' })
+    await marcar(bia, casa, 'em_casa', 'c3')
     await esperar(1000)
     expect(avisos).toEqual([])
 
@@ -287,6 +305,103 @@ describe('dentro da casa', () => {
     await aceitar(iris, await convite(hugo, id))
     sql(`delete from auth.users where id = '${hugo.id}'`)
     expect((await iris.c.from('membros').select('papel').eq('casa_id', id)).data).toEqual([{ papel: 'dono' }])
+  })
+})
+
+describe('presença', () => {
+  const ler = async () =>
+    (await ana.c.from('presencas').select('situacao, comodo_id, visto_ha, comodo_ha').eq('membro_id', membroAna).single()).data!
+
+  test('o GPS confirma a casa sem apagar o cômodo, e "fora" apaga', async () => {
+    await marcar(ana, casa, 'em_casa', 'c1')
+    sql(`update public.presencas set visto_em = now() - interval '40 minutes', comodo_em = now() - interval '40 minutes' where membro_id = '${membroAna}'`)
+    expect((await ler()).visto_ha).toBeGreaterThanOrEqual(2400)
+    await marcar(ana, casa, 'em_casa', null, { p_manter_comodo: true })
+    const depois = await ler()
+    expect(depois).toMatchObject({ situacao: 'em_casa', comodo_id: 'c1' })
+    expect(depois.visto_ha).toBeLessThan(5)
+    expect(depois.comodo_ha).toBeGreaterThanOrEqual(2400)
+    await marcar(ana, casa, 'fora')
+    expect(await ler()).toMatchObject({ situacao: 'fora', comodo_id: null, comodo_ha: null })
+  })
+
+  test('leitura que esperou a internet guarda a hora certa e não passa por cima de uma mais nova', async () => {
+    sql(`update public.presencas set visto_em = now() - interval '1 hour' where membro_id = '${membroAna}'`)
+    await marcar(ana, casa, 'em_casa', 'c2', { p_ha: 600 })
+    expect((await ler()).visto_ha).toBeGreaterThanOrEqual(600)
+    await marcar(ana, casa, 'em_casa', 'c3')
+    await marcar(ana, casa, 'fora', null, { p_ha: 300 })
+    expect(await ler()).toMatchObject({ situacao: 'em_casa', comodo_id: 'c3' })
+  })
+
+  test('não aceita cômodo que não está na planta nem situação inventada', async () => {
+    expect((await marcar(ana, casa, 'em_casa', 'nao-existe')).error?.message).toBe('comodo_apagado')
+    expect((await marcar(ana, casa, 'dormindo')).error?.message).toBe('situacao_invalida')
+  })
+
+  test('quem reaparece não conta por onde andou enquanto estava invisível', async () => {
+    const invisivel = (sim: boolean) => bia.c.from('presencas').update({ invisivel: sim }).eq('membro_id', membroBia)
+    const vista = async () => (await ana.c.from('presencas').select('situacao, comodo_id').eq('membro_id', membroBia)).data
+    await marcar(bia, casa, 'em_casa', 'c2')
+    await invisivel(true)
+    sql(`update public.presencas set visto_em = now() - interval '2 hours', comodo_em = now() - interval '2 hours' where membro_id = '${membroBia}'`)
+    await invisivel(false)
+    expect(await vista()).toEqual([])
+  })
+
+  test('o banco não guarda histórico nem coordenadas', async () => {
+    expect(sql(`select count(*) from public.presencas where membro_id = '${membroAna}'`)).toBe('1')
+    expect(sql(`select string_agg(attname, ',' order by attnum) from pg_attribute where attrelid = 'public.presencas'::regclass and attnum > 0 and not attisdropped`))
+      .toBe('membro_id,situacao,comodo_id,invisivel,visto_em,comodo_em')
+  })
+})
+
+describe('etiquetas dos cômodos', () => {
+  const lerEtiquetas = async (p: Pessoa) => (await p.c.from('etiquetas').select('*').eq('casa_id', casa).order('comodo_id')).data!
+  const abrir = (p: Pessoa, segredo: string) => p.c.rpc('marcar_por_etiqueta', { p_segredo: segredo })
+
+  test('abrir o link marca o cômodo de quem abriu, e continua invisível quem estava', async () => {
+    await ana.c.rpc('gerar_etiquetas', { p_casa: casa })
+    const etiquetas = await lerEtiquetas(ana)
+    expect(etiquetas.map((e) => e.comodo_id)).toEqual(['c1', 'c2', 'c3'])
+    expect(new Set(etiquetas.map((e) => e.segredo)).size).toBe(3)
+    expect(etiquetas[0].segredo).toMatch(/^[\w-]{22}$/)
+
+    await bia.c.from('presencas').update({ invisivel: true }).eq('membro_id', membroBia)
+    expect((await abrir(bia, etiquetas[1].segredo)).data).toEqual([{ casa_id: casa, comodo_id: 'c2' }])
+    expect((await bia.c.from('presencas').select('comodo_id, invisivel').eq('membro_id', membroBia).single()).data).toEqual({ comodo_id: 'c2', invisivel: true })
+    expect((await ana.c.from('presencas').select('*').eq('membro_id', membroBia)).data).toEqual([])
+    await bia.c.from('presencas').update({ invisivel: false }).eq('membro_id', membroBia)
+  })
+
+  test('o link não serve para quem é de outra casa, e a resposta é igual à de um link inventado', async () => {
+    const [{ segredo }] = await lerEtiquetas(ana)
+    const deFora = (await abrir(estranho, segredo)).error
+    expect(deFora?.message).toBe('etiqueta_invalida')
+    expect(deFora).toEqual((await abrir(estranho, 'inventado')).error)
+    expect((await abrir({ ...ana, c: visitante() }, segredo)).error?.code).toBe('42501')
+    expect(await lerEtiquetas(estranho)).toEqual([])
+  })
+
+  test('só o dono vê, gera e troca; trocar invalida o papel antigo sem mexer nos outros', async () => {
+    expect(await lerEtiquetas(bia)).toEqual([])
+    for (const p of [bia, estranho]) {
+      expect((await p.c.rpc('gerar_etiquetas', { p_casa: casa })).error?.message).toBe('so_o_dono')
+      expect((await p.c.rpc('trocar_etiqueta', { p_casa: casa, p_comodo: 'c1' })).error?.message).toBe('so_o_dono')
+    }
+    const antes = await lerEtiquetas(ana)
+    await ana.c.rpc('trocar_etiqueta', { p_casa: casa, p_comodo: 'c1' })
+    await ana.c.rpc('gerar_etiquetas', { p_casa: casa })
+    const depois = await lerEtiquetas(ana)
+    expect(depois[0].segredo).not.toBe(antes[0].segredo)
+    expect(depois.slice(1)).toEqual(antes.slice(1))
+    expect((await abrir(ana, antes[0].segredo)).error?.message).toBe('etiqueta_invalida')
+  })
+
+  test('etiqueta de cômodo apagado avisa', async () => {
+    const { data: e } = await ana.c.from('etiquetas').select('segredo').eq('comodo_id', 'c3').eq('casa_id', casa).single()
+    await ana.c.from('plantas').update({ dados: { comodos: [{ id: 'c1' }, { id: 'c2' }] } }).eq('casa_id', casa)
+    expect((await abrir(ana, e!.segredo)).error?.message).toBe('comodo_apagado')
   })
 })
 

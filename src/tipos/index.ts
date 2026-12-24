@@ -152,20 +152,23 @@ export interface Morador {
 
 interface PresencaBase {
   moradorId: MoradorId
-  /** Desde quando esta situação vale. */
-  desde: DataIso
+  /** Última notícia, no relógio deste aparelho (ms). Só a última: não há histórico. */
+  vistoEm: number
 }
 
 /**
- * Onde um morador está agora. Há no máximo uma presença por morador; quem não
- * tem nenhuma é tratado como "desconhecida". Quem está invisível chega aos
- * outros assim, sem presença nenhuma.
+ * Onde um morador estava na última notícia. Há no máximo uma presença por
+ * morador; quem não tem nenhuma é tratado como "desconhecida". Quem está
+ * invisível chega aos outros assim, sem presença nenhuma. Se a notícia ainda
+ * vale é decidido em src/presenca/regras.ts.
  */
 export type Presenca =
   | (PresencaBase & {
       situacao: 'em_casa'
       /** null: está em casa, mas não se sabe em qual cômodo. */
       comodoId: ComodoId | null
+      /** Última notícia do cômodo, que pode ser mais antiga que a da casa. */
+      comodoEm: number | null
     })
   | (PresencaBase & { situacao: 'fora' })
   | (PresencaBase & { situacao: 'desconhecida' })

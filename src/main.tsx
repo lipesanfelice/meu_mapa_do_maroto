@@ -13,3 +13,10 @@ createRoot(document.getElementById('raiz')!).render(
     <App />
   </StrictMode>,
 )
+
+// Em desenvolvimento, atrapalharia a atualização instantânea do Vite.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    /* sem ele o app só não abre sem internet */
+  })
+}

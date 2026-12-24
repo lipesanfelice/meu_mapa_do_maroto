@@ -6,7 +6,9 @@ import { ContextoDaAbertura } from './abertura/contexto'
 import { Pergaminho } from './desenho/Pergaminho'
 import { Casca } from './telas/Casca'
 import { Convite } from './telas/Convite'
+import { Aqui } from './telas/Aqui'
 import { Editor } from './telas/Editor'
+import { Etiquetas } from './telas/Etiquetas'
 import { Inicio } from './telas/Inicio'
 import { Mapa } from './telas/Mapa'
 import { Moradores } from './telas/Moradores'
@@ -21,6 +23,8 @@ const rotas = createHashRouter([
       { path: '/moradores', element: <Moradores /> },
       { path: '/mapa', element: <Mapa /> },
       { path: '/convite/:segredo', element: <Convite /> },
+      { path: '/aqui/:segredo', element: <Aqui /> },
+      { path: '/etiquetas', element: <Etiquetas /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
@@ -39,6 +43,8 @@ function lembrarRevelado(sim: boolean) {
 }
 
 function jaRevelado() {
+  // Quem aponta a câmera para a etiqueta quer marcar o cômodo, não ver a abertura.
+  if (location.hash.startsWith('#/aqui/')) return true
   try {
     return sessionStorage.getItem(CHAVE) === '1'
   } catch {

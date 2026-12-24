@@ -3,6 +3,7 @@ import { VERSAO, conferir } from '../casa/loja'
 import type {
   CasaId, ComodoId, DadosDaCasa, EstiloDePegada, Morador, MoradorId, Presenca, Tinta,
 } from '../tipos'
+import type { Leitura } from '../presenca/leitura'
 import { supabase } from './cliente'
 import type { Remoto } from './sincronia'
 
@@ -34,7 +35,8 @@ export interface ConviteAberto {
   jaMoro: boolean
 }
 
-export type MinhaPresenca = { situacao: Presenca['situacao']; comodoId: ComodoId | null; invisivel: boolean }
+/** Rede ruim às vezes nem falha: depois disto, conta como sem internet. */
+const PACIENCIA = 12_000
 
 const db = () => {
   if (!supabase) throw new Error('Supabase não configurado')
@@ -144,28 +146,74 @@ export const aceitarConvite = async (segredo: string, p: Perfil) =>
 
 /* ---- Presenças ---- */
 
-export async function lerPresencas(casa: CasaId, eu: MoradorId): Promise<{ presencas: Presenca[]; minha: MinhaPresenca }> {
+const emMs = (haSegundos: number | null) => (haSegundos === null ? null : Date.now() - haSegundos * 1000)
+
+export interface PresencasLidas {
+  presencas: Presenca[]
+  invisivel: boolean
+}
+
+export async function lerPresencas(casa: CasaId, eu: MoradorId): Promise<PresencasLidas> {
   const linhas = certo(
     await db()
       .from('presencas')
-      .select('membro_id, situacao, comodo_id, invisivel, desde, membros!inner (casa_id)')
-      .eq('membros.casa_id', casa),
+      .select('membro_id, situacao, comodo_id, invisivel, visto_ha, comodo_ha, membros!inner (casa_id)')
+      .eq('membros.casa_id', casa)
+      .abortSignal(AbortSignal.timeout(PACIENCIA)),
   )
-  const minha = linhas.find((p) => p.membro_id === eu)
   return {
     presencas: linhas.map((p) => ({
-      moradorId: p.membro_id, situacao: p.situacao, comodoId: p.comodo_id, desde: p.desde,
+      moradorId: p.membro_id,
+      situacao: p.situacao,
+      vistoEm: emMs(p.visto_ha) ?? 0,
+      ...(p.situacao === 'em_casa' && { comodoId: p.comodo_id, comodoEm: emMs(p.comodo_ha) }),
     }) as Presenca),
-    minha: { situacao: minha?.situacao ?? 'desconhecida', comodoId: minha?.comodo_id ?? null, invisivel: minha?.invisivel ?? false },
+    invisivel: linhas.find((p) => p.membro_id === eu)?.invisivel ?? false,
   }
 }
 
-export async function mudarPresenca(eu: MoradorId, p: MinhaPresenca) {
-  pegou(certo(
-    await db()
-      .from('presencas')
-      .update({ situacao: p.situacao, comodo_id: p.situacao === 'em_casa' ? p.comodoId : null, invisivel: p.invisivel })
-      .eq('membro_id', eu)
-      .select('membro_id'),
-  ))
+export async function mudarInvisivel(eu: MoradorId, invisivel: boolean) {
+  pegou(certo(await db().from('presencas').update({ invisivel }).eq('membro_id', eu).select('membro_id')))
+}
+
+/** Leva uma leitura ao banco e devolve onde a pessoa ficou. `ha`: idade da leitura, em segundos. */
+export async function marcarPresenca(l: Leitura, ha: number): Promise<{ casaId: CasaId; comodoId: ComodoId | null }> {
+  if (l.onde === 'etiqueta') {
+    const [r] = certo(
+      await db().rpc('marcar_por_etiqueta', { p_segredo: l.segredo, p_ha: ha }).abortSignal(AbortSignal.timeout(PACIENCIA)),
+    )
+    return { casaId: r.casa_id, comodoId: r.comodo_id }
+  }
+  const comodoId = l.onde === 'comodo' ? l.comodoId : null
+  const { error } = await db()
+    .rpc('marcar_presenca', {
+      p_casa: l.casaId,
+      p_situacao: l.onde === 'fora' ? 'fora' : 'em_casa',
+      p_comodo: comodoId,
+      p_manter_comodo: l.certeza === 'sensor',
+      p_ha: ha,
+    })
+    .abortSignal(AbortSignal.timeout(PACIENCIA))
+  if (error) throw error
+  return { casaId: l.casaId, comodoId }
+}
+
+/* ---- Etiquetas dos cômodos ---- */
+
+export interface Etiqueta {
+  comodoId: ComodoId
+  segredo: string
+}
+
+/** Cria as que faltam e devolve todas. */
+export async function lerEtiquetas(casa: CasaId): Promise<Etiqueta[]> {
+  const { error } = await db().rpc('gerar_etiquetas', { p_casa: casa })
+  if (error) throw error
+  const linhas = certo(await db().from('etiquetas').select('comodo_id, segredo').eq('casa_id', casa))
+  return linhas.map((e) => ({ comodoId: e.comodo_id, segredo: e.segredo }))
+}
+
+export async function trocarEtiqueta(casa: CasaId, comodo: ComodoId) {
+  const { error } = await db().rpc('trocar_etiqueta', { p_casa: casa, p_comodo: comodo })
+  if (error) throw error
 }
