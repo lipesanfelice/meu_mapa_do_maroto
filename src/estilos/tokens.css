@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light;
+
+  /* Papel */
+  --papel-claro: #f3e6c4;
+  --papel: #e8d5a6;
+  --papel-escuro: #d3b67c;
+  --queimado: #5a3412;
+  --mesa: #1c120b;
+
+  /* Tinta: textos e riscos */
+  --tinta: #2f1c0e;
+  --tinta-diluida: #573a20;
+
+  /* Aguada das árvores; nunca para texto */
+  --folhagem: #6f7a35;
+
+  /* Tintas dos moradores (ver TINTAS em src/tipos) */
+  --tinta-sepia: #6b4320;
+  --tinta-lacre: #8c2a17;
+  --tinta-azinhavre: #2c5a4c;
+  --tinta-anil: #2c4568;
+  --tinta-ocre: #7c5206;
+  --tinta-amora: #66294f;
+
+  /* Letra */
+  --letra-titulo: 'IM Fell English', 'Iowan Old Style', Palatino, serif;
+  --letra-texto: 'Alegreya', 'Iowan Old Style', Palatino, Georgia, serif;
+
+  /* Distância entre a borda da tela e a borda do mapa */
+  --margem: 10px;
+  --respiro: 22px;
+}
+
+@media (min-width: 700px) {
+  :root {
+    --margem: 26px;
+    --respiro: 44px;
+  }
+}

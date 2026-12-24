@@ -1,0 +1,369 @@
+/* ---- Casca: borda, navegação e conteúdo ---- */
+
+.casca {
+  position: absolute;
+  inset: calc(var(--margem) + env(safe-area-inset-top)) calc(var(--margem) + env(safe-area-inset-right))
+    calc(var(--margem) + env(safe-area-inset-bottom)) calc(var(--margem) + env(safe-area-inset-left));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: 'conteudo' 'nav';
+  padding: 8px;
+}
+
+.borda-do-mapa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.conteudo {
+  grid-area: conteudo;
+  display: grid;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* O conteúdo some aos poucos antes da borda, como tinta que acaba. */
+  mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+.tela {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: var(--respiro);
+}
+
+[data-fase='revelado'] .tela {
+  animation: surgir 0.35s ease-out;
+}
+
+.nav {
+  grid-area: nav;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 2px 4px 4px;
+}
+
+.nav__item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 58px;
+  color: var(--tinta-diluida);
+  font-size: 1rem;
+  line-height: 1.2;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.nav__item:focus-visible {
+  outline-offset: -4px;
+}
+
+.nav__item.active {
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.nav__risco {
+  width: min(100%, 64px);
+  height: 5px;
+  stroke: var(--tinta-lacre);
+  stroke-width: 2.4;
+  opacity: 0;
+}
+
+.nav__item.active .nav__risco {
+  opacity: 1;
+}
+
+.icone {
+  width: 26px;
+  height: 26px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.active .icone {
+  stroke-width: 2.3;
+}
+
+.icone__marca {
+  stroke: var(--tinta-lacre);
+}
+
+/* ---- Partes comuns das telas ---- */
+
+.cabecalho {
+  display: grid;
+  gap: 8px;
+}
+
+.cabecalho p {
+  max-width: 46ch;
+}
+
+.vazio {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  text-align: center;
+}
+
+.vazio .botao {
+  margin-top: 12px;
+}
+
+.ilustracao {
+  width: 100%;
+  max-height: 100%;
+}
+
+.letra {
+  fill: currentColor;
+  stroke: none;
+  font-family: var(--letra-titulo);
+  font-style: italic;
+}
+
+.aguada {
+  fill: var(--queimado);
+}
+
+.rota {
+  stroke: var(--tinta-lacre);
+  stroke-width: 2.6;
+  stroke-dasharray: 9 8;
+}
+
+.chama {
+  transform-origin: 0 9px;
+  animation: tremular 2.8s ease-in-out infinite;
+}
+
+@keyframes tremular {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(0.95, 1.08) skewX(2deg); }
+  55% { transform: scale(1.04, 0.95) skewX(-2deg); }
+  80% { transform: scale(0.98, 1.04) skewX(-1deg); }
+}
+
+/* ---- Início ---- */
+
+.inicio {
+  display: grid;
+  align-content: center;
+  gap: 20px;
+}
+
+.inicio__texto {
+  display: grid;
+  gap: 16px;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 26px;
+  margin-top: 4px;
+}
+
+/* ---- Editor ---- */
+
+.editor {
+  display: grid;
+  grid-template-rows: auto minmax(260px, 1fr);
+  gap: 20px;
+}
+
+.prancheta {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  /* Papel quadriculado a pena; a cada cinco linhas, uma mais forte. */
+  --linha: rgb(90 52 18 / 0.13);
+  --linha-forte: rgb(90 52 18 / 0.24);
+  background:
+    linear-gradient(var(--linha-forte) 1px, transparent 1px) 7px 7px / 120px 120px,
+    linear-gradient(90deg, var(--linha-forte) 1px, transparent 1px) 7px 7px / 120px 120px,
+    linear-gradient(var(--linha) 1px, transparent 1px) 7px 7px / 24px 24px,
+    linear-gradient(90deg, var(--linha) 1px, transparent 1px) 7px 7px / 24px 24px;
+}
+
+/* ---- Moradores ---- */
+
+.moradores,
+.mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Desenho e texto ficam juntos, no meio do espaço que sobra. */
+.galeria,
+.mapa .ilustracao {
+  margin-top: auto;
+}
+
+.moradores .vazio,
+.mapa .vazio {
+  margin-bottom: auto;
+}
+
+.galeria {
+  display: flex;
+  justify-content: center;
+  gap: clamp(12px, 4vw, 56px);
+}
+
+.galeria svg {
+  flex: 0 1 210px;
+  min-width: 0;
+}
+
+/* ---- Mapa ---- */
+
+.mapa .ilustracao {
+  align-self: center;
+  flex: none;
+  max-width: 760px;
+}
+
+/* No celular o desenho avança sobre o respiro da tela para ficar maior. */
+@media (max-width: 599px) {
+  .ilustracao {
+    width: calc(100% + 28px);
+    margin-inline: -14px;
+  }
+
+  .mapa .ilustracao {
+    max-width: none;
+  }
+}
+
+/* ---- Tela larga: navegação em cima, conteúdo lado a lado ---- */
+
+@media (min-width: 700px) {
+  .casca {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'nav' 'conteudo';
+    padding: 10px;
+  }
+
+  .nav {
+    justify-content: center;
+    grid-template-columns: repeat(4, auto);
+    gap: 8px 36px;
+    padding: 16px 16px 0;
+  }
+
+  .nav__item {
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0 9px;
+    min-height: 48px;
+    padding: 0 6px;
+    font-size: 1.15rem;
+  }
+
+  .nav__risco {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .tela {
+    padding-block: 28px 36px;
+  }
+}
+
+/* Largo, ou celular deitado: texto de um lado, desenho do outro. */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+  .inicio {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(20px, 4vw, 64px);
+  }
+
+  .inicio__texto {
+    gap: 24px;
+  }
+
+  .mapa {
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 0.55fr) minmax(0, 1fr);
+    grid-template-areas: 'titulo desenho' 'vazio desenho' '. desenho';
+    align-content: center;
+    gap: 40px clamp(20px, 4vw, 64px);
+  }
+
+  .mapa .cabecalho { grid-area: titulo; }
+  .mapa .ilustracao { grid-area: desenho; max-width: none; margin-block: auto; }
+  .mapa .vazio {
+    grid-area: vazio;
+    justify-items: start;
+    text-align: start;
+  }
+}
+
+/* Celular deitado: a navegação encolhe para sobrar altura. */
+@media (max-height: 500px) {
+  :root {
+    --margem: 10px;
+    --respiro: 20px;
+  }
+
+  .nav {
+    padding-top: 0;
+  }
+
+  .nav__item {
+    min-height: 44px;
+  }
+
+  .titulo--capa {
+    font-size: 2.7rem;
+  }
+
+  .lide {
+    font-size: 1.1rem;
+    line-height: 1.35;
+  }
+
+  .tela {
+    padding-block: 14px 20px;
+  }
+
+  .inicio__texto {
+    gap: 10px;
+  }
+
+  .inicio .ilustracao,
+  .mapa .ilustracao {
+    max-height: calc(100dvh - 120px);
+  }
+
+  .mapa {
+    row-gap: 14px;
+  }
+
+  .galeria svg {
+    flex-basis: 92px;
+  }
+
+  .moradores {
+    gap: 10px;
+  }
+}
+
+/* Monitor muito largo: a composição cresce junto com a folha. */
+@media (min-width: 1700px) and (min-height: 800px) {
+  .tela {
+    max-width: 1600px;
+  }
+}

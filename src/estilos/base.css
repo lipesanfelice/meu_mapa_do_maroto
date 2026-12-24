@@ -1,0 +1,282 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--mesa);
+  color: var(--tinta);
+  font: 400 1.125rem/1.5 var(--letra-texto);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h2 {
+  font: 400 1.75rem/1.15 var(--letra-titulo);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+svg {
+  display: block;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--tinta-lacre);
+  outline-offset: 5px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.titulo {
+  font: 400 clamp(2.25rem, 1.7rem + 2vw, 3.25rem) / 1.02 var(--letra-titulo);
+  text-wrap: balance;
+}
+
+.titulo--capa {
+  font-size: clamp(3.1rem, 1.6rem + 5.6vw, 6.25rem);
+  line-height: 1.04;
+}
+
+.lide {
+  max-width: 32ch;
+  font-size: clamp(1.15rem, 1.05rem + 0.4vw, 1.4rem);
+  line-height: 1.42;
+}
+
+/* ---- Pergaminho ---- */
+
+.mesa,
+.camada {
+  position: fixed;
+  inset: 0;
+}
+
+.pergaminho {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pergaminho svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.pergaminho__fibra {
+  position: absolute;
+  inset: 0;
+  background: url('../desenho/fibra.svg') 0 0 / 420px;
+}
+
+.nodoa {
+  fill: var(--queimado);
+  fill-opacity: 0.045;
+  stroke: var(--queimado);
+  stroke-opacity: 0.08;
+  stroke-width: 3;
+}
+
+/* ---- Traço ---- */
+
+.traco {
+  stroke: currentColor;
+}
+
+.com-moldura {
+  position: relative;
+  isolation: isolate;
+}
+
+.moldura {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pontilhado {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-dasharray: 5 7;
+  opacity: 0.75;
+}
+
+@keyframes tracar {
+  from {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
+}
+
+[data-fase='revelando'] .camada .traco {
+  animation: tracar 0.75s ease-out var(--atraso, 0s) both;
+}
+
+/* ---- Botões ---- */
+
+.botao {
+  display: inline-grid;
+  place-items: center;
+  min-height: 54px;
+  padding: 10px 30px 12px;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: 400 1.4rem/1.2 var(--letra-titulo);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.botao--cheio span {
+  color: var(--papel-claro);
+}
+
+.botao .moldura {
+  transition: transform 0.18s ease-out;
+}
+
+@media (hover: hover) {
+  .botao:hover .moldura {
+    transform: scale(1.03, 1.07) rotate(-0.5deg);
+  }
+  .ligacao:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.botao:active .moldura {
+  transform: scale(0.98, 0.95);
+}
+
+.ligacao {
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  text-decoration: underline 1px;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+
+/* ---- Abertura ---- */
+
+[data-fase='branco'] .camada {
+  visibility: hidden;
+}
+
+.abertura {
+  position: fixed;
+  inset: 0;
+}
+
+.abertura__convite {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.abertura__convite .botao {
+  min-height: 64px;
+  padding: 12px 44px 15px;
+  font-size: 1.9rem;
+  animation: surgir 0.9s ease-out 0.25s both;
+}
+
+[data-fase='revelando'] .abertura__convite {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.abertura__tinta {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.onda {
+  fill: url('#onda');
+  stroke: var(--tinta);
+  stroke-width: 1.4;
+  stroke-opacity: 0.55;
+}
+
+.veios {
+  stroke: var(--tinta);
+  opacity: 0.62;
+  animation: absorver 1s ease-in 1.5s both;
+}
+
+.veios path {
+  animation: tracar linear both;
+}
+
+@keyframes absorver {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  .camada {
+    animation: surgir 0.5s !important;
+  }
+}

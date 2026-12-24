@@ -1,0 +1,18 @@
+/* Só o alfabeto latino (cobre todo o português), servido junto com o app. */
+@font-face {
+  font-family: 'IM Fell English';
+  font-display: swap;
+  src: url('@fontsource/im-fell-english/files/im-fell-english-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IM Fell English';
+  font-style: italic;
+  font-display: swap;
+  src: url('@fontsource/im-fell-english/files/im-fell-english-latin-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Alegreya';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('@fontsource-variable/alegreya/files/alegreya-latin-wght-normal.woff2') format('woff2');
+}
