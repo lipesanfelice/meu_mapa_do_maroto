@@ -5,6 +5,8 @@ import { abrirAjustes, useAjustesAbertos } from '../ajustes/ajustes'
 import { Chegadas } from '../correio/Chegadas'
 import { Correio } from '../correio/Correio'
 import { abrirCorreio, useTelaDoCorreio } from '../correio/correio'
+import { GavetasDoVivo } from '../vivo/Gavetas'
+import { abrirVivo, useTelaDoVivo } from '../vivo/vivo'
 import { BordaDoMapa } from '../desenho/BordaDoMapa'
 import { IconeCasa, IconeMapa, IconeMoradores, IconePena } from '../desenho/icones'
 import { destinoGuardado, useNuvem } from '../nuvem/nuvem'
@@ -28,6 +30,7 @@ export function Casca() {
   const entrou = typeof conta !== 'string'
   const ajustesAbertos = useAjustesAbertos()
   const correio = useTelaDoCorreio()
+  const vivo = useTelaDoVivo()
 
   // Os links do e-mail voltam para o início: leva a pessoa ao que ela veio fazer.
   useEffect(() => {
@@ -38,10 +41,19 @@ export function Casca() {
 
   // Uma gaveta por vez: vale a que abriu por último.
   useEffect(() => {
-    if (correio) abrirAjustes(false)
+    if (!correio) return
+    abrirAjustes(false)
+    abrirVivo(null)
   }, [correio])
   useEffect(() => {
-    if (ajustesAbertos) abrirCorreio(null)
+    if (!vivo) return
+    abrirAjustes(false)
+    abrirCorreio(null)
+  }, [vivo])
+  useEffect(() => {
+    if (!ajustesAbertos) return
+    abrirCorreio(null)
+    abrirVivo(null)
   }, [ajustesAbertos])
 
   useEffect(() => {
@@ -51,6 +63,7 @@ export function Casca() {
     anterior.current = pathname
     abrirAjustes(false)
     abrirCorreio(null)
+    abrirVivo(null)
     // Quem usa leitor de tela ou teclado cai no começo da tela nova.
     conteudo.current?.focus()
   }, [pathname])
@@ -74,6 +87,7 @@ export function Casca() {
       </main>
       {ajustesAbertos && <FolhaDeAjustes />}
       <Correio />
+      <GavetasDoVivo />
       <Recados />
       <Chegadas />
     </div>

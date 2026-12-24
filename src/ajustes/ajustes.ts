@@ -1,4 +1,4 @@
-/** Preferências deste aparelho: movimento, contraste e sons. Valem para o app todo. */
+/** Preferências deste aparelho: movimento, contraste, sons e o que aparece no mapa. Valem para o app todo. */
 import { useSyncExternalStore } from 'react'
 import { armazemDoAparelho } from '../casa/loja'
 
@@ -11,6 +11,10 @@ export interface Ajustes {
   contraste: boolean
   /** Desligados até a pessoa ligar. */
   sons: boolean
+  /** Céu, velas, reações e animais. */
+  vivo: boolean
+  /** Mostra os nomes mágicos no lugar dos comuns, no mapa. */
+  nomesMagicos: boolean
 }
 
 type Escolhas = Partial<Ajustes>
@@ -36,6 +40,8 @@ const juntar = (): Ajustes => ({
   parado: escolhas.parado ?? menosMovimento.matches,
   contraste: escolhas.contraste ?? maisContraste.matches,
   sons: escolhas.sons ?? false,
+  vivo: escolhas.vivo ?? true,
+  nomesMagicos: escolhas.nomesMagicos ?? true,
 })
 
 let estado = juntar()

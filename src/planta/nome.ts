@@ -9,16 +9,36 @@ const LETRA = 0.5
 /** Tamanho de um par de pegadas na tela, em pixels, com a casa toda à vista. */
 export const PEGADA_NA_TELA = 34
 
-export function nomeNoComodo(comodo: Comodo, escala: number, obstaculos: Caixa[]): { tamanho: number; caixa: Caixa } {
+/** Uma linha ou duas: a quebra no espaço que deixa as duas mais parecidas. */
+function quebrar(nome: string): string[] | null {
+  const espacos = [...nome.matchAll(/ /g)].map((m) => m.index)
+  const maior = (i: number) => Math.max(i, nome.length - i - 1)
+  const onde = espacos.sort((a, b) => maior(a) - maior(b))[0]
+  return onde === undefined ? null : [nome.slice(0, onde), nome.slice(onde + 1)]
+}
+
+export const ENTRELINHA = 1.02
+
+export function nomeNoComodo(comodo: Comodo, escala: number, obstaculos: Caixa[]): { tamanho: number; caixa: Caixa; linhas: string[] } {
   const sala = caixaDoComodo(comodo)
-  const cabeEm = (sala.l - 24) / (comodo.nome.length * LETRA)
-  const tamanho = Math.min(cabeEm, sala.a * 0.4, Math.max(36, 15 / escala))
+  const querido = Math.min(sala.a * 0.4, Math.max(36, 15 / escala))
+  const cabeEm = (letras: number) => (sala.l - 24) / (letras * LETRA)
+  let linhas = [comodo.nome]
+  let tamanho = Math.min(cabeEm(comodo.nome.length), querido)
+  // Só quebra o nome que ficaria miúdo em uma linha.
+  const duas = tamanho < querido * 0.75 && quebrar(comodo.nome)
+  if (duas) {
+    const maior = Math.min(cabeEm(Math.max(duas[0]!.length, duas[1]!.length)), sala.a * 0.24, querido)
+    if (maior > tamanho * 1.15) [linhas, tamanho] = [duas, maior]
+  }
+  const letras = Math.max(...linhas.map((t) => t.length))
+  const a = tamanho * (1 + (linhas.length - 1) * ENTRELINHA)
   // No pé do cômodo costumam ficar as pegadas de quem está nele; o nome deixa esse lugar livre.
   const pe = Math.min(PEGADA_NA_TELA / escala, sala.a * 0.42, sala.l * 0.8)
   const pegadas = { x: sala.x + (sala.l - pe) / 2, y: sala.y + sala.a - 12 - pe, l: pe, a: pe }
-  const l = comodo.nome.length * LETRA * tamanho + 12
-  const { x, y } = lugarDoNome(sala, obstaculos, pegadas, l, tamanho)
-  return { tamanho, caixa: { x: x - l / 2, y: y - tamanho / 2, l, a: tamanho } }
+  const l = letras * LETRA * tamanho + 12
+  const { x, y } = lugarDoNome(sala, obstaculos, pegadas, l, a)
+  return { tamanho, linhas, caixa: { x: x - l / 2, y: y - a / 2, l, a } }
 }
 
 /** Procura no cômodo um lugar para o nome que atrapalhe menos os móveis. */

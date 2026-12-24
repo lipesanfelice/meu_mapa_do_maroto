@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react'
 import { Notificacoes } from '../correio/Notificacoes'
 import { Gaveta } from '../editor/Gaveta'
+import { useLoja } from '../casa/loja'
+import { podeDesenhar, useNuvem } from '../nuvem/nuvem'
+import { abrirVivo } from '../vivo/vivo'
 import { provar } from '../som/sons'
 import { abrirAjustes, ajustar, useAjustes } from './ajustes'
 import { instalar, useInstalacao } from './instalar'
 
 export function FolhaDeAjustes() {
-  const { parado, contraste, sons } = useAjustes()
+  const { parado, contraste, sons, vivo, nomesMagicos } = useAjustes()
+  const desenha = podeDesenhar(useNuvem())
+  const { comodos } = useLoja().dados
   return (
     <div className="ajustes">
       <Gaveta titulo="Ajustes" aoFechar={() => abrirAjustes(false)}>
@@ -27,7 +32,14 @@ export function FolhaDeAjustes() {
           >
             Passos, papel, coruja e sino. Só com o mapa aberto.
           </Chave>
-          <p><small>Valem só neste aparelho.</small></p>
+          <Chave nome="Mapa vivo" ligada={vivo} aoMudar={(sim) => ajustar({ vivo: sim })}>
+            Céu, velas nos cômodos com gente, vapor na cozinha e animais.
+          </Chave>
+          <Chave nome="Nomes mágicos" ligada={nomesMagicos} aoMudar={(sim) => ajustar({ nomesMagicos: sim })}>
+            Mostra no mapa os apelidos dos cômodos, se a casa tiver.
+          </Chave>
+          {desenha && comodos.length > 0 && <button type="button" className="ligacao" onClick={() => abrirVivo({ qual: 'nomes' })}>Escolher os nomes mágicos</button>}
+          <p><small>Estas chaves valem só neste aparelho.</small></p>
         </div>
         <Notificacoes />
         <Instalar />

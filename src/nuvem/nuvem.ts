@@ -108,11 +108,14 @@ export function plantaDoAparelho(): DadosDaCasa | null {
   return dados?.comodos.length ? dados : null
 }
 
-/* ---- Quem mais usa a casa aberta (src/correio) ---- */
+/* ---- Quem mais usa a casa aberta (src/correio, src/vivo) ---- */
 
 /** Chamados quando pode haver coruja, sino ou selo novo. */
 export const aoMudarCorreio = new Set<() => void>()
 const pedirCorreio = () => aoMudarCorreio.forEach((f) => f())
+/** Chamados quando a cidade ou os animais da casa podem ter mudado. */
+export const aoMudarEnfeites = new Set<() => void>()
+const pedirEnfeites = () => aoMudarEnfeites.forEach((f) => f())
 /** Chamados ao sair da conta, com a sessão ainda válida: o que precisa ser desfeito no servidor. */
 export const antesDeSair = new Set<() => Promise<unknown>>()
 
@@ -153,6 +156,7 @@ function abrirCasa(casa: CasaCompartilhada) {
     .on('broadcast', { event: 'presencas' }, () => void lerPresencas())
     .on('broadcast', { event: 'membros' }, () => void atualizar())
     .on('broadcast', { event: 'correio' }, pedirCorreio)
+    .on('broadcast', { event: 'enfeites' }, pedirEnfeites)
     // Ao (re)conectar, lê tudo: os avisos de enquanto esteve fora se perderam.
     .subscribe((situacao) => {
       if (situacao === 'SUBSCRIBED') void atualizar()
@@ -217,6 +221,7 @@ export async function atualizar() {
     if (!estado.casas) mudar({ aviso: frase(e) })
   }
   pedirCorreio()
+  pedirEnfeites()
   await Promise.all([sincronia?.sincronizar(), lerPresencas(), lerConvites()])
 }
 

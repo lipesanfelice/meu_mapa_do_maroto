@@ -5,7 +5,7 @@ funcionam do mesmo jeito, mas só aparecem para quem está com o mapa aberto.
 
 ## Antes
 
-- O [SUPABASE.md](SUPABASE.md) feito, com os **três** arquivos SQL do passo 2.
+- O [SUPABASE.md](SUPABASE.md) feito, com os arquivos SQL do passo 2.
 - O app publicado com HTTPS ([PUBLICAR.md](PUBLICAR.md)), na versão nova.
 
 ## 1. Instalar a função no Supabase

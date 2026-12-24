@@ -11,12 +11,14 @@ import { inverter, tracarRota, type Lugar } from './rota'
 import { medirCaminho, pisadaEm, posicaoEm, type Caminho, type Pisada } from './passos'
 import { vagasDoComodo } from './vagas'
 
-export interface Alvo {
-  id: MoradorId
+export interface Alvo<Id extends string = MoradorId> {
+  id: Id
   /** null: não se sabe em que cômodo está. */
   onde: ComodoId | typeof LADO_DE_FORA | null
   /** false: visto por último aqui. */
   atual: boolean
+  /** Lugar já escolhido. Sem ele, o palco acha uma vaga no cômodo. */
+  ponto?: Ponto
 }
 
 /** Tempo entre uma pegada e a seguinte, em ms. */
@@ -26,6 +28,10 @@ const CAMINHADA_MAXIMA = 9000
 export const PEGADA_FICA = 2600
 export const SURGIR = 900
 
+/** Em `vaga`: o lugar veio pronto em `Alvo.ponto`. */
+const ESCOLHIDA = -2
+const noMesmoPonto = (lugar: Lugar | null, p?: Ponto) => !p || (!!lugar && lugar.ponto.x === p.x && lugar.ponto.y === p.y)
+
 interface Caminhada {
   caminho: Caminho
   comeco: number
@@ -34,8 +40,8 @@ interface Caminhada {
   lado: number
 }
 
-interface Ator {
-  id: MoradorId
+interface Ator<Id extends string = MoradorId> {
+  id: Id
   alvo: Alvo['onde']
   atual: boolean
   /** null: fora de casa ou sem cômodo conhecido. */
@@ -47,16 +53,16 @@ interface Ator {
   caminhada: Caminhada | null
 }
 
-interface Fantasma {
-  id: MoradorId
+interface Fantasma<Id extends string = MoradorId> {
+  id: Id
   lugar: Lugar
   lado: number
   angulo: number
   em: number
 }
 
-export interface Figura {
-  id: MoradorId
+export interface Figura<Id extends string = MoradorId> {
+  id: Id
   andarId: AndarId
   ponto: Ponto
   angulo: number
@@ -67,8 +73,8 @@ export interface Figura {
   tinta: number
 }
 
-export interface Rastro extends Pisada {
-  id: MoradorId
+export interface Rastro<Id extends string = MoradorId> extends Pisada {
+  id: Id
   chave: string
   numero: number
   lado: number
@@ -76,18 +82,18 @@ export interface Rastro extends Pisada {
   idade: number
 }
 
-export interface Cena {
-  figuras: Figura[]
-  rastros: Rastro[]
+export interface Cena<Id extends string = MoradorId> {
+  figuras: Figura<Id>[]
+  rastros: Rastro<Id>[]
 }
 
-export function criarPalco() {
-  let atores: Ator[] = []
-  let fantasmas: Fantasma[] = []
+export function criarPalco<Id extends string = MoradorId>() {
+  let atores: Ator<Id>[] = []
+  let fantasmas: Fantasma<Id>[] = []
   let estreou = false
 
   /** Posição agora, mesmo no meio de uma caminhada. */
-  function ondeEsta(a: Ator, d: DadosDaCasa, agora: number): Lugar | null {
+  function ondeEsta(a: Ator<Id>, d: DadosDaCasa, agora: number): Lugar | null {
     const c = a.caminhada
     if (!c || agora >= c.comeco + c.duracao) return a.lugar
     const p = posicaoEm(c.caminho, (c.caminho.total * (agora - c.comeco)) / c.duracao)
@@ -101,13 +107,13 @@ export function criarPalco() {
    * `tamanho`: lado das pegadas em cm. `animar`: false para reduzir movimento ou
    * quando a planta mudou debaixo das pessoas.
    */
-  function receber(d: DadosDaCasa, alvos: Alvo[], tamanho: number, agora: number, animar: boolean) {
-    const novos: Ator[] = []
+  function receber(d: DadosDaCasa, alvos: Alvo<Id>[], tamanho: number, agora: number, animar: boolean) {
+    const novos: Ator<Id>[] = []
     for (const alvo of alvos) {
       const comodo = d.comodos.find((c) => c.id === alvo.onde)
       const onde = alvo.onde === LADO_DE_FORA ? LADO_DE_FORA : (comodo?.id ?? null)
       const antes = atores.find((a) => a.id === alvo.id)
-      if (antes && antes.alvo === onde) {
+      if (antes && antes.alvo === onde && noMesmoPonto(antes.lugar, alvo.ponto)) {
         novos.push({ ...antes, atual: alvo.atual })
         continue
       }
@@ -115,8 +121,8 @@ export function criarPalco() {
         id: alvo.id,
         alvo: onde,
         atual: alvo.atual,
-        lugar: comodo ? { andarId: comodo.andarId, comodoId: comodo.id, ponto: { x: 0, y: 0 } } : null,
-        vaga: -1,
+        lugar: comodo ? { andarId: comodo.andarId, comodoId: comodo.id, ponto: alvo.ponto ?? { x: 0, y: 0 } } : null,
+        vaga: alvo.ponto ? ESCOLHIDA : -1,
         lado: tamanho,
         angulo: 0,
         surgiu: agora,
@@ -126,7 +132,7 @@ export function criarPalco() {
 
     // Lugares em cada cômodo: quem já tinha o seu fica com ele.
     for (const comodo of d.comodos) {
-      const gente = novos.filter((a) => a.lugar?.comodoId === comodo.id)
+      const gente = novos.filter((a) => a.vaga !== ESCOLHIDA && a.lugar?.comodoId === comodo.id)
       if (!gente.length) continue
       const moveis: Caixa[] = [
         ...d.moveis.filter((m) => m.andarId === comodo.andarId).map(caixaDoMovel),
@@ -152,7 +158,7 @@ export function criarPalco() {
 
     for (const a of novos) {
       const antes = atores.find((b) => b.id === a.id)
-      if (antes && antes.alvo === a.alvo) continue
+      if (antes && antes.alvo === a.alvo && (a.vaga !== ESCOLHIDA || antes.lugar === a.lugar)) continue
       const de = antes ? ondeEsta(antes, d, agora) : null
       const vinhaDeFora = !de && antes?.alvo === LADO_DE_FORA
       // Só caminha quem mudou de lugar agora; uma notícia velha apenas aparece.
@@ -181,10 +187,13 @@ export function criarPalco() {
     estreou = true
   }
 
+  /** Onde cada um está parado, ou vai parar. */
+  const lugares = () => atores.flatMap(({ lugar, lado }) => (lugar ? [{ ...lugar, lado }] : []))
+
   /** O que desenhar neste instante, em todos os andares. */
-  function cena(agora: number, animar: boolean): Cena {
-    const figuras: Figura[] = []
-    const rastros: Rastro[] = []
+  function cena(agora: number, animar: boolean): Cena<Id> {
+    const figuras: Figura<Id>[] = []
+    const rastros: Rastro<Id>[] = []
     for (const a of atores) {
       const c = a.caminhada
       if (c && animar) {
@@ -221,7 +230,7 @@ export function criarPalco() {
     return fantasmas.length > 0 || atores.some((a) => a.caminhada || (a.lugar && agora - a.surgiu < SURGIR))
   }
 
-  return { receber, cena, secando, mexendo }
+  return { receber, lugares, cena, secando, mexendo }
 }
 
 const inverterOuNada = (r: ReturnType<typeof tracarRota>) => r && inverter(r)

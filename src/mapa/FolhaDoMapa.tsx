@@ -15,6 +15,14 @@ import { ancorar, paraTela, type Vista } from '../editor/vista'
 import { PlantaDoAndar } from '../planta/PlantaDoAndar'
 import { PEGADA_NA_TELA, nomeNoComodo } from '../planta/nome'
 import type { AndarId, Comodo, ComodoId, DadosDaCasa, MoradorId, Ponto } from '../tipos'
+import type { BichosNaTela } from '../vivo/Animais'
+import { Ceu } from '../vivo/Ceu'
+import { Clarao, Luzes } from '../vivo/Luzes'
+import type { Animal } from '../vivo/animais'
+import { DIA } from '../vivo/ceu'
+import { useDescanso } from '../vivo/descanso'
+import type { ComodoBatizado } from '../vivo/nomes'
+import type { Ceu as OCeu } from '../vivo/vivo'
 import { Gente, type Pessoa } from './Gente'
 import { useFolha } from './useFolha'
 
@@ -37,6 +45,11 @@ interface Props {
   aoTocarPessoa: (id: MoradorId) => boolean
   selos: Selo[]
   voos: Voo[]
+  /** null com o mapa vivo desligado: nem céu, nem velas, nem reações. */
+  ceu: OCeu | null
+  animais: Animal[]
+  animalId?: string
+  aoTocarAnimal: (id: string) => void
   /** Muda quando algo aparece ou some por cima da folha: as faixas desviam de novo. */
   arranjo: string
   foco: Foco | null
@@ -47,7 +60,7 @@ interface Props {
 }
 
 /** A planta de um andar com as pessoas em cima, que dá para aproximar e deslizar. */
-export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, comodoId, aoEscolher, aoTocarPessoa, selos, voos, arranjo, foco, seguido, aoTrocarDeAndar, children }: Props) {
+export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, comodoId, aoEscolher, aoTocarPessoa, selos, voos, ceu, animais, animalId, aoTocarAnimal, arranjo, foco, seguido, aoTrocarDeAndar, children }: Props) {
   const [svg, { largura, altura }] = useTamanho<SVGSVGElement>()
   const moldura = useRef<HTMLDivElement>(null)
   const comodos = comodosDo(dados, andarId)
@@ -56,6 +69,8 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
   const varios = new Set(dados.comodos.map((c) => c.andarId)).size > 1
 
   const posicoes = useRef<NaTela>(new Map())
+  const bichosNaTela = useRef<BichosNaTela>(new Map())
+  const quieto = useDescanso()
   useEffect(abrirCeu, [])
   const tocar = (cm: Ponto) => {
     if (!escolhe) return
@@ -65,6 +80,8 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
       .sort(([, a], [, b]) => Math.hypot(a.x - px.x, a.y - px.y) - Math.hypot(b.x - px.x, b.y - px.y))[0]
     // Tocar em alguém escolhe também o cômodo, para um cômodo cheio continuar alcançável.
     if (perto && aoTocarPessoa(perto[0])) return achado && aoEscolher(achado)
+    const bicho = !perto && [...bichosNaTela.current].find(([, b]) => Math.hypot(b.x - px.x, b.y - px.y) < Math.max(b.raio, 16))
+    if (bicho) return aoTocarAnimal(bicho[0])
     aoEscolher(achado === comodoId ? undefined : achado)
   }
   // Celular deitado: os botões vão para os lados, e a casa fica com a altura toda.
@@ -92,6 +109,15 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
   )
   const nomes = nomesEmCm.map((c) => ({ ...paraTela(vista, c), l: c.l * vista.escala, a: c.a * vista.escala }))
   const lugares = useMemo(() => lugaresDosSelos(dados, andarId, selos), [dados, andarId, selos])
+  /* Quem o mapa mostra em cada cômodo, com notícia recente. Texto, para só mudar quando muda. */
+  const comGente = JSON.stringify([...new Set(pessoas.flatMap(({ alvo: { onde, atual } }) => (atual && onde && onde !== 'fora' ? [onde] : [])))].sort())
+  const acesos = useMemo(() => JSON.parse(comGente) as ComodoId[], [comGente])
+  const dormindo = useMemo(() => selos.filter((s) => s.tipo === 'dormindo').map((s) => s.comodoId), [selos])
+  const fase = ceu?.fase
+  const luz = useMemo(
+    () => fase && <Clarao dados={dados} andarId={andarId} acesos={acesos} fase={fase} tamanho={tamanho} />,
+    [dados, andarId, acesos, fase, tamanho],
+  )
   const [tapados, setTapados] = useState<Caixa[]>([])
   const medirBotoes = useCallback(() => {
     const el = moldura.current
@@ -128,7 +154,8 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
 
   const noPapel = `scale(${vista.escala}) translate(${-vista.x} ${-vista.y})`
   return (
-    <div ref={moldura} className={`mapa__folha${baixa ? ' mapa__folha--baixa' : ''}`} onKeyDown={aoTeclar}>
+    <div ref={moldura} className={`mapa__folha${baixa ? ' mapa__folha--baixa' : ''}`} data-quieto={quieto} onKeyDown={aoTeclar}>
+      {ceu && largura > 0 && <Ceu largura={Math.round(largura)} altura={Math.round(altura)} fase={ceu.fase} tempo={ceu.tempo} sul={(ceu.cidade?.latitude ?? -1) < 0} dia={Math.floor(Date.now() / DIA) * DIA} />}
       <svg
         ref={svg}
         className="mapa__planta"
@@ -140,7 +167,8 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
           <>
             <TintaSurgindo vez={andarId} largura={largura} altura={altura}>
               <g transform={noPapel}>
-                <PlantaDoAndar dados={dados} andarId={andarId} escala={vista.escala} />
+                <PlantaDoAndar dados={dados} andarId={andarId} escala={vista.escala} luz={luz} />
+                {ceu && <Luzes dados={dados} andarId={andarId} acesos={acesos} comodoId={comodoId} dormindo={dormindo} fase={ceu.fase} tamanho={tamanho} />}
               </g>
             </TintaSurgindo>
             <g transform={noPapel}><SelosNoMapa lugares={lugares} escala={vista.escala} /></g>
@@ -164,6 +192,10 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
               nomes={[...nomes, ...lugares.map((s) => caixaDoSelo(s, (p) => paraTela(vista, p)))]}
               seguido={seguido}
               posicoes={posicoes}
+              animais={animais}
+              animalId={animalId}
+              bichosNaTela={bichosNaTela}
+              quieto={quieto}
               aoCaminhar={acompanhar}
               aoTrocarDeAndar={aoTrocarDeAndar}
             />
@@ -175,7 +207,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
       </svg>
       <svg className="mapa__rosa sobre-o-mapa" viewBox="-86 -86 172 172" aria-hidden="true">
         {/* Com zoom, a planta passa por baixo dela. */}
-        <circle className="mapa__medalha" r={84} opacity={afastada ? 0 : 0.88} />
+        <circle className="mapa__medalha" r={84} opacity={afastada && ceu?.fase !== 'noite' ? 0 : 0.88} />
         <g className="mapa__ponteiro"><RosaDosVentos /></g>
       </svg>
       <div className="mapa__zoom sobre-o-mapa">
@@ -191,6 +223,8 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
 /** Área de toque de um cômodo inteiro. O dedo e o mouse são da folha; aqui é o teclado e o leitor de tela. */
 function Toque({ comodo, selo, escolhido, escala, aoTocar, aoFocar }: { comodo: Comodo; selo?: Selo; escolhido: boolean; escala: number; aoTocar: () => void; aoFocar: () => void }) {
   const { x, y, l, a } = caixaDoComodo(comodo)
+  const { nomeComum } = comodo as ComodoBatizado
+  const nome = nomeComum ? `${comodo.nome}, ${nomeComum}` : comodo.nome
   return (
     <rect
       className="toque"
@@ -199,7 +233,7 @@ function Toque({ comodo, selo, escolhido, escala, aoTocar, aoFocar }: { comodo: 
       strokeDasharray={`${9 / escala} ${6 / escala}`}
       role="button"
       tabIndex={0}
-      aria-label={selo ? `${comodo.nome}, ${NOME_DO_SELO[selo.tipo].toLowerCase()} até ${hora(selo.expiraEm)}` : comodo.nome}
+      aria-label={selo ? `${nome}, ${NOME_DO_SELO[selo.tipo].toLowerCase()} até ${hora(selo.expiraEm)}` : nome}
       aria-pressed={escolhido}
       onFocus={(e) => e.currentTarget.matches(':focus-visible') && aoFocar()}
       // detail 0: clique criado por um leitor de tela, sem ponteiro.

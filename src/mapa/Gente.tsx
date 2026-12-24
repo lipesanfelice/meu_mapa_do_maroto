@@ -7,6 +7,8 @@ import { mancha, sorteio } from '../desenho/traco'
 import { paraTela, type Vista } from '../editor/vista'
 import { haQuanto } from '../presenca/regras'
 import { tocar } from '../som/sons'
+import { Bichos, useBichos, type BichosNaTela } from '../vivo/Animais'
+import type { Animal } from '../vivo/animais'
 import type { AndarId, DadosDaCasa, Morador, MoradorId, Ponto } from '../tipos'
 import { arrumar, deslizar, type Faixa, type Lugares } from './faixas'
 import { PEGADA_FICA, criarPalco, type Alvo, type Figura } from './palco'
@@ -33,6 +35,11 @@ interface Props {
   seguido: MoradorId | null
   /** Preenchido a cada desenho: serve para tocar em alguém e para a coruja saber onde pousar. */
   posicoes: RefObject<NaTela>
+  animais: Animal[]
+  animalId?: string
+  bichosNaTela: RefObject<BichosNaTela>
+  /** Ninguém mexe no mapa há um tempo. */
+  quieto: boolean
   /** Chamado a cada quadro em que a pessoa seguida caminha neste andar. */
   aoCaminhar: (cm: Ponto) => void
   /** Chamado quando a pessoa seguida passa para outro andar. */
@@ -43,10 +50,10 @@ const ALTURA = 26
 const LARGURA_MAXIMA = 156
 
 /** As pessoas no mapa. Só se redesenha a cada quadro enquanto alguém se mexe. */
-export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, area, tapados, nomes, seguido, posicoes, aoCaminhar, aoTrocarDeAndar }: Props) {
+export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, area, tapados, nomes, seguido, posicoes, animais, animalId, bichosNaTela, quieto, aoCaminhar, aoTrocarDeAndar }: Props) {
   const { parado } = useAjustes()
   const animar = !parado
-  const [palco] = useState(criarPalco)
+  const [palco] = useState(() => criarPalco<MoradorId>())
   const [, quadro] = useReducer((n: number) => n + 1, 0)
   const alvos = JSON.stringify(pessoas.map((p) => p.alvo))
 
@@ -57,6 +64,10 @@ export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, 
   }, [palco, dados, alvos, tamanho])
 
   const agora = Date.now()
+  const bichos = useBichos({
+    dados, animais, agora, tamanho, animar, quieto, desenhar: quadro,
+    ocupados: () => palco.lugares().map(({ ponto: p, lado }) => ({ x: Math.round(p.x - lado / 2), y: Math.round(p.y - lado / 2), l: Math.round(lado), a: Math.round(lado) })),
+  })
   const { figuras, rastros } = palco.cena(agora, animar)
   const secando = animar ? palco.secando(agora) : []
   const quem = new Map(pessoas.map((p) => [p.morador.id, p]))
@@ -88,7 +99,9 @@ export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, 
       return [f.id as MoradorId, { ...f.ancora, raio: f.raio, faixa: { x: f.ancora.x + lugar.x, y: f.ancora.y + lugar.y, l: f.l, a: f.a } }]
     }))
     lugares.current = { mapa: postas, em: agora }
-    if (!palco.mexendo(agora) && parou) return
+    // Os dois, sempre: cada palco arruma as próprias sobras.
+    const mexendo = [palco.mexendo(agora), bichos.mexendo(agora)].some(Boolean)
+    if (!mexendo && parou) return
     if (!animar) return
     const q = requestAnimationFrame(quadro)
     return () => cancelAnimationFrame(q)
@@ -122,6 +135,7 @@ export function Gente({ dados, andarId, pessoas, vista, tamanho, escalaInteira, 
   return (
     <g className="gente" aria-hidden="true">
       <g transform={`scale(${vista.escala}) translate(${-vista.x} ${-vista.y})`}>
+        <Bichos palco={bichos} animais={animais} andarId={andarId} agora={agora} animar={animar} aumento={aumento} vista={vista} escolhido={animalId} naTela={bichosNaTela} />
         {rastros.filter((r) => r.andarId === andarId && quem.has(r.id)).map((r) => {
           const { tinta, pegada } = quem.get(r.id)!.morador
           // Encharca em um instante, fica um pouco e seca.

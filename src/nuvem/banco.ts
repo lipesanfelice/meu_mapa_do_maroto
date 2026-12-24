@@ -5,6 +5,8 @@ import type {
 } from '../tipos'
 import type { Aviso, Correspondencia, Recado, Selo, TipoDeSelo } from '../correio/regras'
 import type { Leitura } from '../presenca/leitura'
+import type { Animal } from '../vivo/animais'
+import type { Cidade, Enfeites } from '../vivo/vivo'
 import { supabase } from './cliente'
 import type { Remoto } from './sincronia'
 
@@ -248,6 +250,25 @@ export const tocarSino = (id: string, casa: CasaId, texto: string) => pedir('toc
 export const selarComodo = (casa: CasaId, comodo: ComodoId, tipo: TipoDeSelo, minutos: number) =>
   pedir('selar_comodo', { p_casa: casa, p_comodo: comodo, p_tipo: tipo, p_minutos: minutos })
 export const tirarSelo = (casa: CasaId, comodo: ComodoId) => pedir('tirar_selo', { p_casa: casa, p_comodo: comodo })
+
+/* ---- Cidade do céu e animais ---- */
+
+export async function lerEnfeites(casa: CasaId): Promise<Enfeites> {
+  const lido = certo(await db().rpc('ler_enfeites', { p_casa: casa }).abortSignal(AbortSignal.timeout(PACIENCIA)))
+  return {
+    cidade: lido.cidade && { nome: lido.cidade.nome, latitude: Number(lido.cidade.latitude), longitude: Number(lido.cidade.longitude) },
+    animais: lido.animais.map((a: any): Animal => ({
+      id: a.id, nome: a.nome, especie: a.especie, tinta: a.tinta, comodoId: a.comodo_id, postoEm: emMs(a.posto_ha),
+    })),
+  }
+}
+
+export const mudarCidade = (casa: CasaId, c: Cidade | null) =>
+  pedir('mudar_cidade', { p_casa: casa, p_cidade: c?.nome ?? null, p_latitude: c?.latitude ?? null, p_longitude: c?.longitude ?? null })
+export const guardarAnimal = (casa: CasaId, a: Pick<Animal, 'id' | 'nome' | 'especie' | 'tinta'>) =>
+  pedir('guardar_animal', { p_id: a.id, p_casa: casa, p_nome: a.nome, p_especie: a.especie, p_tinta: a.tinta })
+export const porAnimal = (id: string, comodo: ComodoId | null) => pedir('por_animal', { p_id: id, p_comodo: comodo })
+export const tirarAnimal = (id: string) => pedir('tirar_animal', { p_id: id })
 
 /* ---- Notificações ---- */
 

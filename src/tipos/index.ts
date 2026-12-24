@@ -63,6 +63,8 @@ export interface Comodo {
   id: ComodoId
   andarId: AndarId
   nome: string
+  /** Apelido que aparece no mapa, se houver. */
+  nomeMagico?: string
   tipo: TipoDeComodo
   /** Cantos do cômodo, em ordem. O último se liga ao primeiro, sem repeti-lo. */
   contorno: Ponto[]

@@ -18,6 +18,11 @@ import { estouNoComodo, useAgora, usePresencas } from '../presenca/presenca'
 import { descrever, retratar, type Retrato } from '../presenca/regras'
 import { tocar } from '../som/sons'
 import type { AndarId, Comodo, ComodoId, DadosDaCasa, Morador, MoradorId } from '../tipos'
+import { explicar, ondeEsta } from '../vivo/animais'
+import { descreverCeu } from '../vivo/ceu'
+import { CREDITO } from '../vivo/clima'
+import { comNomesMagicos } from '../vivo/nomes'
+import { abrirVivo, useCeu, useVivo } from '../vivo/vivo'
 import { Abrindo } from './Abrindo'
 import { Esperando } from './moradores/MinhaPresenca'
 import { Erro, usePedido } from './moradores/partes'
@@ -51,6 +56,8 @@ interface NaLista {
   texto: string
 }
 
+const NENHUM: never[] = []
+
 function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
   const { casa, invisivel, semNoticias } = useNuvem()
   const { de } = usePresencas()
@@ -62,7 +69,11 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
   const [seguido, setSeguido] = useState<MoradorId | null>(null)
   const [foco, setFoco] = useState<Foco | null>(null)
   const [recadoSobre, setRecadoSobre] = useRecado<MoradorId>()
-  const { parado } = useAjustes()
+  const { parado, vivo, nomesMagicos } = useAjustes()
+  const ceu = useCeu(agora, vivo)
+  const { animais } = useVivo()
+  const [animalId, setAnimalId] = useState<string>()
+  const batizada = useMemo(() => (nomesMagicos ? comNomesMagicos(dados) : dados), [dados, nomesMagicos])
   const correio = useCorreio()
   const vencidos = correio.selos.filter((s) => s.expiraEm <= agora).length
   const selos = useMemo(() => correio.selos.filter((s) => s.expiraEm > Date.now()), [correio.selos, vencidos])
@@ -91,6 +102,7 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
   }, [])
 
   function procurar({ morador: m, retrato: r }: NaLista) {
+    setAnimalId(undefined)
     if (seguido === m.id) {
       setSeguido(null)
       return setRecadoSobre(null)
@@ -120,10 +132,12 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
   }, [seguido, daVez])
   // Com alguém escolhido, a etiqueta fica: é dela que sai a coruja.
   const outro = lista.find((q) => q.morador.id === seguido && seguido !== casa?.eu.id)
-  const sobre = outro ?? lista.find((q) => q.morador.id === recadoSobre)
+  const animal = vivo ? animais.find((a) => a.id === animalId) : undefined
+  const sobre = animal ? undefined : outro ?? lista.find((q) => q.morador.id === recadoSobre)
 
   function tocarPessoa(id: MoradorId) {
     if (id === casa?.eu.id) return false
+    setAnimalId(undefined)
     setSeguido(id === seguido ? null : id)
     setRecadoSobre(null)
     return true
@@ -135,23 +149,33 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
         <Topo titulo={casa?.nome ?? 'Mapa'} lista={lista} euId={casa?.eu.id} invisivel={!!invisivel} seguido={seguido} aoProcurar={procurar} cartas={fechadas(correio.recados, casa?.eu.id).length} />
         {semNoticias && <p className="sem-noticias" role="status">Sem internet: as pessoas podem ter mudado de lugar.</p>}
         {casa ? (
-          <EstouAqui comodo={escolhido} selo={seloDe(selos, escolhido?.id, agora)} gente={escolhido ? em(escolhido) : []} semPorta={!!escolhido && semPorta(dados, escolhido)} />
+          <EstouAqui comodo={escolhido} apelido={nomesMagicos ? escolhido?.nomeMagico : undefined} comAnimais={vivo && animais.length > 0} selo={seloDe(selos, escolhido?.id, agora)} gente={escolhido ? em(escolhido) : []} semPorta={!!escolhido && semPorta(dados, escolhido)} />
         ) : (
           <p className="mapa__sozinho">A sua casa, como está no editor. <Link to="/moradores">Convide quem mora com você</Link> para ver as pessoas aqui.</p>
         )}
+        {vivo && ceu.cidade && ceu.tempo && (
+          <p className="clima"><span>{descreverCeu(ceu.cidade.nome, ceu.tempo, ceu.graus)}</span> <a href={CREDITO} target="_blank" rel="noreferrer">Open-Meteo.com</a></p>
+        )}
       </div>
       <FolhaDoMapa
-        dados={dados}
+        dados={batizada}
         andarId={andar.id}
         nomeDoAndar={andar.nome}
         pessoas={pessoas}
         escolhe={!!casa}
         comodoId={comodoId}
-        aoEscolher={setComodoId}
+        aoEscolher={(id) => {
+          setAnimalId(undefined)
+          setComodoId(id)
+        }}
         aoTocarPessoa={tocarPessoa}
         selos={selos}
         voos={correio.voos}
-        arranjo={sobre?.morador.id ?? ''}
+        ceu={vivo ? ceu : null}
+        animais={vivo ? animais : NENHUM}
+        animalId={animal?.id}
+        aoTocarAnimal={(id) => setAnimalId(id === animalId ? undefined : id)}
+        arranjo={animal?.id ?? sobre?.morador.id ?? ''}
         foco={foco}
         seguido={seguido}
         aoTrocarDeAndar={irPara}
@@ -170,9 +194,13 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
           </div>
         )}
         <div className="mapa__recado">
-          <div className={sobre ? 'sobre-o-mapa' : undefined}>
-            <p role="status">{sobre && <span>{sobre.morador.nome}: {sobre.texto}</span>}</p>
-            {outro && (
+          <div className={sobre || animal ? 'sobre-o-mapa' : undefined}>
+            <p role="status">
+              {sobre && <span>{sobre.morador.nome}: {sobre.texto}</span>}
+              {animal && <span>{explicar(animal, !!ondeEsta(animal, dados.comodos, agora)?.posto, agora)}</span>}
+            </p>
+            {animal && <button type="button" className="mapa__mudar" onClick={() => abrirVivo({ qual: 'animal', id: animal.id })}>Mudar</button>}
+            {outro && !animal && (
               <button type="button" onClick={() => abrirCorreio({ qual: 'coruja', para: outro.morador.id })}><IconeCoruja />Mandar coruja</button>
             )}
           </div>
@@ -322,7 +350,7 @@ function Novidades({ lista }: { lista: NaLista[] }) {
 const nomes = new Intl.ListFormat('pt-BR')
 
 /** Escolher é um toque; dizer aos outros é o segundo. Assim, olhar o mapa não move ninguém. */
-function EstouAqui({ comodo, selo, gente, semPorta }: { comodo?: Comodo; selo?: Selo; gente: NaLista[]; semPorta: boolean }) {
+function EstouAqui({ comodo, apelido, comAnimais, selo, gente, semPorta }: { comodo?: Comodo; apelido?: string; comAnimais: boolean; selo?: Selo; gente: NaLista[]; semPorta: boolean }) {
   const nuvem = useNuvem()
   const { casa, invisivel } = nuvem
   const { ocupado, erro, rodar } = usePedido()
@@ -334,7 +362,8 @@ function EstouAqui({ comodo, selo, gente, semPorta }: { comodo?: Comodo; selo?: 
       {comodo ? (
         <>
           <p>
-            <strong>{comodo.nome}</strong>
+            <strong>{apelido ?? comodo.nome}</strong>
+            {apelido && <span>{comodo.nome}</span>}
             <span>
               {estou ? (invisivel ? 'Você está aqui, e só você vê' : 'Você está aqui') : outros.length ? '' : 'Ninguém marcado agora'}
               {outros.length > 0 && `${estou ? ', com ' : 'Aqui: '}${nomes.format(outros)}`}
@@ -352,7 +381,7 @@ function EstouAqui({ comodo, selo, gente, semPorta }: { comodo?: Comodo; selo?: 
           )}
         </>
       ) : (
-        <p><span>Toque em um cômodo para dizer que você está nele.</span></p>
+        <p><span>Toque em um cômodo para dizer que você está nele.{comAnimais && <i className="so-com-altura"> Os animais são só enfeite.</i>}</span></p>
       )}
       <Erro>{erro}</Erro>
       <Esperando />

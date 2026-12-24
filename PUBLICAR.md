@@ -16,9 +16,9 @@ abaixo. Depois de instalar o app e imprimir etiquetas, mudar dá trabalho.
 
 ## 1. Ter o Supabase pronto
 
-Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. Os **três** arquivos SQL do passo 2
-precisam ter sido rodados: sem o segundo, o mapa não mostra ninguém, e sem o terceiro não
-há coruja, sino nem selos.
+Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. Os **quatro** arquivos SQL do passo 2
+precisam ter sido rodados: sem o segundo, o mapa não mostra ninguém, sem o terceiro não
+há coruja, sino nem selos, e sem o quarto não há cidade no céu nem animais.
 
 ## 2. Dar ao GitHub os dois valores do Supabase
 
@@ -83,6 +83,8 @@ por esta lista em um Android, um iPhone e um computador:
 - [ ] Ler uma etiqueta com a câmera.
 - [ ] Mandar uma coruja de um aparelho para o outro, com o mapa aberto e com ele fechado.
 - [ ] Tocar o sino e pôr um selo em uma porta.
+- [ ] Em **Moradores → Céu da casa**, escolher a cidade, e comparar o tempo com a janela.
+- [ ] Pôr um animal no mapa e tocar nele.
 - [ ] Ligar a localização em **Moradores** e marcar "Estou em casa agora".
 
 ## 8. Imprimir as etiquetas
@@ -100,6 +102,7 @@ Só agora, com o endereço definitivo no ar: o QR code contém o endereço. Veja
 | Página 404 | Confira a barra no fim do endereço e espere uns minutos na primeira vez. |
 | "As contas estão desligadas" | O app foi publicado sem os valores. Confira o passo 2 e publique de novo. |
 | O e-mail de confirmação abre `localhost` | Passo 5. |
+| O céu não mostra o tempo | Falta escolher a cidade, ou o Open-Meteo não respondeu. O mapa segue o relógio e tenta de novo sozinho. |
 | O botão **Instalar** não aparece | O app já está instalado, ou o navegador só instala pelo menu. |
 
 ## Usar outra hospedagem

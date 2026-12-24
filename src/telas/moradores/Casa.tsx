@@ -9,6 +9,7 @@ import {
 } from '../../nuvem/nuvem'
 import { useAgora, usePresencas } from '../../presenca/presenca'
 import { descrever } from '../../presenca/regras'
+import { BlocoDoCeu, BlocoDosAnimais } from '../../vivo/Gavetas'
 import { Convites } from './Convites'
 import { Localizacao } from './Localizacao'
 import { MinhaPresenca } from './MinhaPresenca'
@@ -71,6 +72,8 @@ export function Casa({ casa }: { casa: CasaCompartilhada }) {
             ))}
           </ul>
         </section>
+        <BlocoDosAnimais />
+        {souDono && <BlocoDoCeu />}
         {souDono && <Convites key={casa.id} />}
         {souDono && (
           <section className="bloco">

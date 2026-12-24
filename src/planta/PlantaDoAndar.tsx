@@ -1,9 +1,9 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, type ReactNode } from 'react'
 import { MEIA_PAREDE, limitar, paredesDe, type Caixa, type Parede } from '../casa/geometria'
 import { andarVizinho, caixaDaEscada, caixaDoComodo, caixaDoMovel, comodosDo, escadasDo } from '../casa/operacoes'
 import { arco, linha, sorteio } from '../desenho/traco'
 import type { AndarId, Comodo, DadosDaCasa, Porta } from '../tipos'
-import { nomeNoComodo } from './nome'
+import { ENTRELINHA, nomeNoComodo } from './nome'
 import { DesenhoDaEscada, DesenhoDoMovel } from './DesenhoDoMovel'
 
 /** Semente fixa a partir de um id: o traço de cada coisa não muda entre um desenho e outro. */
@@ -20,10 +20,12 @@ interface Props {
   escala: number
   /** Risca de leve as paredes do andar de baixo, para alinhar os dois. */
   comSombraDeBaixo?: boolean
+  /** Claridade sobre o chão e os móveis, por baixo das paredes e dos nomes. */
+  luz?: ReactNode
 }
 
 /** A planta de um andar a tinta, em centímetros. Vai dentro de um <svg> ou <g> já na escala certa. */
-export const PlantaDoAndar = memo(function PlantaDoAndar({ dados, andarId, escala, comSombraDeBaixo }: Props) {
+export const PlantaDoAndar = memo(function PlantaDoAndar({ dados, andarId, escala, comSombraDeBaixo, luz }: Props) {
   const comodos = useMemo(() => comodosDo(dados, andarId), [dados, andarId])
   const moveis = dados.moveis.filter((m) => m.andarId === andarId)
   const portas = dados.portas.filter((p) => p.andarId === andarId)
@@ -60,6 +62,7 @@ export const PlantaDoAndar = memo(function PlantaDoAndar({ dados, andarId, escal
         <DesenhoDaEscada key={e.id} x={e.centro.x} y={e.centro.y} giro={e.giro} chega={e.andarId !== andarId} fio={fio} />
       ))}
 
+      {luz}
       <Paredes comodos={comodos} portas={portas} />
       {portas.map((p) => (
         <Folha key={p.id} porta={p} fio={fio} />
@@ -164,7 +167,7 @@ const Folha = memo(function Folha({ porta, fio }: { porta: Porta; fio: number })
 })
 
 function Nome({ comodo, escala, obstaculos }: { comodo: Comodo; escala: number; obstaculos: Caixa[] }) {
-  const { tamanho, caixa } = nomeNoComodo(comodo, escala, obstaculos)
+  const { tamanho, caixa, linhas } = nomeNoComodo(comodo, escala, obstaculos)
   // De muito longe a letra viraria um borrão.
   if (tamanho * escala < 7) return null
   return (
@@ -175,7 +178,7 @@ function Nome({ comodo, escala, obstaculos }: { comodo: Comodo; escala: number; 
       fontSize={tamanho}
       strokeWidth={tamanho * 0.22}
     >
-      {comodo.nome}
+      {linhas.length === 1 ? comodo.nome : linhas.map((t, i) => <tspan key={i} x={caixa.x + caixa.l / 2} dy={i && tamanho * ENTRELINHA}>{t}</tspan>)}
     </text>
   )
 }

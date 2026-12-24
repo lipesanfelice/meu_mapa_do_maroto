@@ -10,6 +10,7 @@ import './estilos/editor.css'
 import './estilos/moradores.css'
 import './estilos/mapa.css'
 import './estilos/correio.css'
+import './estilos/vivo.css'
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>

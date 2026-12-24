@@ -9,7 +9,7 @@ antes de começar uma etapa e atualize ao terminar.
 ```bash
 npm install
 npm run dev      # desenvolvimento
-npm test         # testes do traço, da planta, do salvamento, da presença, do mapa e do correio
+npm test         # testes do traço, da planta, do salvamento, da presença, do mapa, do correio e dos enfeites
 npm run test:banco   # regras de acesso, contra um Supabase local (veja SUPABASE.md)
 npm run build    # confere os tipos e gera dist/
 ```
@@ -27,6 +27,7 @@ Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
 | Moradores | contas, convites, perfil, presença, sair |
 | Presença | toque no mapa, QR code ou NFC por cômodo, e GPS só para "em casa" ou "fora" |
 | Comunicação | coruja, sino da casa e selos nas portas, ao vivo |
+| Mapa vivo | céu, velas, reações, nomes mágicos e animais; falta conferir o Open-Meteo de verdade |
 | Notificações | prontas; o envio por Google e Apple ainda não foi testado de verdade |
 | Instalar (PWA) | pronto; conferido no Chromium, falta conferir em aparelhos de verdade |
 | Publicação | fluxo manual para o GitHub Pages, em `.github/workflows/publicar.yml` |
@@ -41,8 +42,8 @@ Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
    de cera na porta também: desenhados pena a pena por código, sem copiar os de ninguém.
 2. **Nossos símbolos:** as *pegadas* marcam uma pessoa (dentro de um selo quando está
    parada), a *tinta* revela e recolhe, a *rosa dos ventos* usa N, S, L e O, a *coruja*
-   leva um recado a uma pessoa, o *sino* fala com todos e o *selo de cera* pede algo a
-   quem chega à porta.
+   leva um recado a uma pessoa, o *sino* fala com todos, o *selo de cera* pede algo a
+   quem chega à porta, a *vela* diz que há alguém no cômodo e as *patinhas* são de enfeite.
 3. **Tudo é desenhado em SVG por código.** Sem fotos nem texturas prontas.
 4. **Celular primeiro.** Alvos de toque com 44px ou mais, sem rolagem lateral a
    partir de 320px, e funcionando com o aparelho deitado.
@@ -59,8 +60,10 @@ Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
 - **CSS puro** com variáveis; sem biblioteca de componentes.
 - **Fontes dentro do app** (pacotes Fontsource, licença SIL OFL): nenhuma
   chamada a servidores de terceiros.
-- **Supabase** para contas, banco e tempo real. É a única conversa com fora, e só
-  existe se as variáveis do `.env.example` estiverem preenchidas.
+- **Supabase** para contas, banco e tempo real. Só existe se as
+  variáveis do `.env.example` estiverem preenchidas.
+- **Open-Meteo** para o tempo, e só depois que o dono escolhe uma cidade. Sem chave. São
+  as duas únicas conversas com fora.
 - **uqr** desenha os QR codes no próprio aparelho: o link secreto não passa por nenhum
   site de gerar código.
 
@@ -77,13 +80,14 @@ src/
   ajustes/       animações, contraste, sons e instalação
   som/           sons feitos por código
   correio/       coruja, sino, selos e notificações: regras, estado, desenhos e gavetas
+  vivo/          céu, velas, reações, nomes mágicos e animais
   editor/        gestos, vista (zoom), alvos de toque e gavetas
   presenca/      quem está onde: leituras, regras, fila sem internet e sensores
   nuvem/         Supabase: cliente, consultas, sincronia da planta e estado ao vivo
   abertura/      cálculo da tinta (tinta.ts) e animação (Abertura.tsx)
   telas/         Casca (borda e navegação), as quatro telas e o convite
   telas/moradores/  formulários e blocos da tela Moradores
-  estilos/       tokens.css, base.css, telas.css, editor.css, mapa.css, correio.css, moradores.css, fontes.css
+  estilos/       tokens.css, base.css, telas.css, editor.css, mapa.css, correio.css, vivo.css, moradores.css, fontes.css
 public/
   sw.js                 guarda o app no aparelho, para abrir sem internet, e recebe as notificações
   manifesto.webmanifest nome, ícones e atalhos do app instalado
@@ -200,6 +204,8 @@ Ficam em `localStorage` (`mapa-da-casa:ajustes`) e valem só no aparelho.
   pessoa vale mais que a do aparelho.
 - **Contraste:** 4,5:1 no normal e 7:1 no forte. `mapa.test.ts` confere as cores.
 - **Sons** começam desligados e são sintetizados na hora (`som/sons.ts`), sem arquivos.
+- **Mapa vivo** e **Nomes mágicos** começam ligados. Desligar o primeiro tira céu, velas,
+  reações e animais, e o aparelho deixa de perguntar o tempo.
 - **Notificações** têm escolhas próprias, também por aparelho (veja "Comunicação").
 
 ## Casa compartilhada
@@ -218,6 +224,8 @@ O passo a passo para configurar está em `SUPABASE.md`.
 | Ler uma coruja | não | só quem manda e quem recebe | só quem manda e quem recebe |
 | Tocar o sino, pôr selo | não | sim | sim |
 | Trocar ou tirar um selo | não | só o que pôs | qualquer um |
+| Pôr, mudar e tirar animais | não | sim | sim |
+| Escolher a cidade e os nomes mágicos | não | não | sim |
 
 - **Ao criar uma tabela nova:** ligue o RLS, tire as permissões padrão, conceda só
   o necessário a `authenticated` e acrescente a tabela ao teste de isolamento. Um
@@ -233,7 +241,7 @@ O passo a passo para configurar está em `SUPABASE.md`.
 - **A casa nunca fica sem dono:** se ele sai, passa para quem mora há mais tempo. Se
   não sobra ninguém, a casa é apagada com a planta. A tela avisa antes.
 - **O tempo real só traz o assunto** ("planta", "membros", "presencas",
-  "correio"), nunca o
+  "correio", "enfeites"), nunca o
   conteúdo. A cada aviso o app lê de novo, passando pelas regras. O canal
   `casa:<id>` é privado, e só o banco fala nele.
 - **Nunca se grava por cima sem saber:** cada gravação da planta diz a versão que
@@ -345,6 +353,34 @@ passa por funções do banco (`mandar_coruja`, `tocar_sino`, `selar_comodo`, `le
 - **"Verify JWT" fica desligado nessa função:** a confirmação de entrega chega sem login. A
   função confere a sessão por conta própria.
 
+## Mapa vivo
+
+Fica em `src/vivo/`. No banco há só a cidade (`ceus`) e os animais (`animais`), lidos e
+escritos por funções. Sem o quarto SQL, o resto do app funciona igual.
+
+- **Céu:** fica atrás da planta. A noite escurece o papel em volta e, de leve, os cômodos
+  vazios. A lua tem a fase do dia. Sem cidade, segue o relógio do aparelho (6h às 18h).
+- **O que sai do aparelho:** as coordenadas da cidade, com uma casa decimal (uns 11 km), e
+  nada sobre a casa ou as pessoas. Como em qualquer site, o Open-Meteo vê o IP. O tempo é
+  lido a cada 30 minutos, só com o mapa na tela, e vale por 3 horas.
+- **O link "Open-Meteo.com" junto do tempo é obrigatório** (licença CC BY 4.0), e o plano
+  grátis é só para uso não comercial. Se o app um dia cobrar, é preciso assinar.
+- **Velas** só onde o mapa já mostra alguém com notícia recente. Quem está invisível não
+  acende nada para os outros.
+- **Reações** nos cômodos ocupados, no cômodo tocado e onde há selo "dormindo". Vêm do tipo
+  do cômodo, e saem do fogão, da cama ou do chuveiro, se houver.
+- **Nomes mágicos:** campo `nomeMagico` do cômodo, ao lado do nome comum. O mapa mostra o
+  mágico; o painel e o leitor de tela, os dois; listas, etiquetas e editor, o comum. As
+  ideias são inventadas por nós, sem copiar filmes.
+- **Animais são enfeite, e a tela diz isso** ao criar, ao tocar e no texto do mapa. "Passear"
+  é um sorteio pelo id e pela hora, igual em todos os aparelhos e sem gravar nada. Até 8 por
+  casa. O banco não guarda quem pôs, para não contar o que fez alguém invisível.
+- **Animais não contam como pessoas:** têm palco próprio e saem da frente delas.
+- **Bateria:** as animações vão aos pulos (`steps`), só mexem em `transform` e `opacity`, e
+  param depois de 1 minuto sem ninguém tocar. "Reduzir animações" para tudo.
+- **Animação sem fim precisa de `animation: none`** em `[data-movimento='parado']`: a regra
+  geral só a encurta, e ela viraria um pisca-pisca.
+
 ## Modelo de dados
 
 Definido e comentado em `src/tipos/index.ts`.
@@ -383,11 +419,8 @@ Casa ─┬─ Andar ─┬─ Comodo
 O dono pediu a ampliação abaixo em três etapas, **uma por vez**. Ao fim de cada uma: rodar
 os testes, atualizar este arquivo, dizer como testar e **esperar o OK dele**.
 
-1. **Comunicação:** feita, esperando o OK. Falta conferir em aparelhos de verdade.
-2. **Mapa vivo:** céu conforme a hora e o clima da cidade da casa (Open-Meteo), com dia,
-   noite e chuva; velas nos cômodos ocupados; nomes mágicos editáveis; vapor na cozinha,
-   estrelas no quarto e outras reações; animais da casa, postos à mão ou passeando como
-   enfeite, deixando claro que não é a posição real.
+1. **Comunicação:** feita e aprovada. Falta conferir em aparelhos de verdade.
+2. **Mapa vivo:** feita, esperando o OK.
 3. **Casa completa:** modo quadro para tablet na parede (tela cheia, só leitura, tela sempre
    ligada quando der, reconexão, acesso que o dono revoga); visitantes com convite que
    expira sozinho, sem recados nem configurações; temas de época, começando pelo Natal, com
@@ -402,6 +435,7 @@ sensores, se fizerem falta.
 
 ## Em aberto
 
+- **O Open-Meteo de verdade** ainda não foi chamado: nos testes, a resposta é simulada.
 - **Notificações de verdade** nunca passaram pelo Google ou pela Apple: nos testes, a cifra
   é aberta e conferida, e a entrega ao aparelho é simulada no Chromium.
 - **Cômodos em L, janelas e tamanho dos móveis:** ficaram fora do editor.
