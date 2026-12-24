@@ -1,5 +1,10 @@
 import { mancha, sorteio } from '../desenho/traco'
 import { Traco } from '../desenho/Traco'
+import { atualizar, useNuvem } from '../nuvem/nuvem'
+import { Abrindo } from './Abrindo'
+import { Casa, SairDaConta } from './moradores/Casa'
+import { Entrada, SenhaNova } from './moradores/Entrada'
+import { NovaCasa } from './moradores/NovaCasa'
 
 const MEDALHOES = [7, 8, 9].map((semente) => {
   const r = sorteio(semente * 31)
@@ -12,13 +17,50 @@ const MEDALHOES = [7, 8, 9].map((semente) => {
 })
 
 export function Moradores() {
+  const nuvem = useNuvem()
+  const { conta, casa, casas, trocandoSenha } = nuvem
+
+  if (conta === 'carregando' || (typeof conta !== 'string' && !casas && !nuvem.aviso)) return <Abrindo />
+
+  const quieto = conta === 'desligada'
   return (
     <div className="tela moradores">
       <header className="cabecalho">
-        <h1 className="titulo">Moradores</h1>
-        <p>Cada pessoa da casa terá um nome, uma cor de tinta e uma chama no mapa.</p>
+        <h1 className="titulo">{casa?.nome ?? 'Moradores'}</h1>
+        {!casa && <p>{quieto ? 'Cada pessoa da casa tem um nome, uma cor de tinta e um par de pegadas no mapa.' : 'Entre para guardar a planta e dividir a casa com quem mora com você.'}</p>}
       </header>
-      <div className="galeria" aria-hidden="true">
+      {quieto ? (
+        <>
+          <Medalhoes />
+          <div className="vazio">
+            <h2>As contas estão desligadas</h2>
+            <p>Falta ligar este endereço ao Supabase. Enquanto isso, a planta fica salva neste aparelho.</p>
+          </div>
+        </>
+      ) : trocandoSenha ? (
+        <SenhaNova />
+      ) : conta === 'fora' ? (
+        <Entrada />
+      ) : casa && casas ? (
+        <Casa key={casa.id} casa={casa} />
+      ) : casas ? (
+        <>
+          <NovaCasa />
+          <div className="ligacoes-soltas">
+            <p>Recebeu um convite? Abra o link que mandaram para você.</p>
+            <SairDaConta />
+          </div>
+        </>
+      ) : (
+        <button type="button" className="etiqueta tentar" onClick={() => void atualizar()}>Tentar de novo</button>
+      )}
+    </div>
+  )
+}
+
+function Medalhoes() {
+  return (
+    <div className="galeria" aria-hidden="true">
         {MEDALHOES.map((m) => (
           <svg key={m.semente} viewBox="0 -4 140 176">
             <path d={m.dentro} fill="var(--papel-claro)" opacity={0.6} />
@@ -32,10 +74,5 @@ export function Moradores() {
           </svg>
         ))}
       </div>
-      <div className="vazio">
-        <h2>Ninguém mora aqui ainda</h2>
-        <p>Os retratos esperam pelos seus donos.</p>
-      </div>
-    </div>
   )
 }

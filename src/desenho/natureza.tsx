@@ -84,16 +84,3 @@ export function Trilha({ pontos, semente, largura = 11 }: { pontos: Ponto[]; sem
     </g>
   )
 }
-
-/** A marca de presença do mapa: uma pequena chama de tinta. */
-export function Chama({ x, y, cor = 'var(--tinta-lacre)' }: { x: number; y: number; cor?: string }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <circle r={17} fill={cor} opacity={0.13} />
-      <g className="chama">
-        <path d="M.5-15C2-9 8-6 7.6 1.2 7.3 6 4 9 0 9-4.2 9-7.4 6-7.6 1.5-7.8-3.5-2.5-6 .5-15Z" fill={cor} />
-        <path d="M.3-3.5C1-1 3.6.3 3.4 3.3 3.2 5.5 1.7 6.5 0 6.5c-1.9 0-3.3-1.2-3.4-3C-3.5 1-.8-.3.3-3.5Z" fill="var(--papel-claro)" />
-      </g>
-    </g>
-  )
-}

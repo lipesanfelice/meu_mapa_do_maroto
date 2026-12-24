@@ -4,7 +4,7 @@ import { criarComodo } from './operacoes'
 
 function memoria(inicial: Record<string, string> = {}) {
   const guardado = new Map(Object.entries(inicial))
-  return { guardado, getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v) }
+  return { guardado, getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v), removeItem: (k: string) => void guardado.delete(k) }
 }
 
 function riscar(loja: ReturnType<typeof criarLoja>, x: number) {
@@ -44,7 +44,7 @@ describe('loja', () => {
   })
 
   test('sem espaço para guardar, avisa e continua funcionando', () => {
-    const loja = criarLoja({ getItem: () => null, setItem: () => { throw new Error('cheio') } })
+    const loja = criarLoja({ getItem: () => null, setItem: () => { throw new Error('cheio') }, removeItem: () => {} })
     riscar(loja, 0)
     expect(loja.ler().salvo).toBe(false)
     expect(loja.ler().dados.comodos).toHaveLength(1)

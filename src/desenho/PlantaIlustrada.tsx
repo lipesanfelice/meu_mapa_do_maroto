@@ -1,5 +1,6 @@
 import { arco, cantos, linha, mancha, poligono, retangulo, sorteio } from './traco'
-import { Arvore, Capim, Chama, Trilha } from './natureza'
+import { Arvore, Capim, Trilha } from './natureza'
+import { Pegadas } from './Pegadas'
 import { RosaDosVentos } from './RosaDosVentos'
 import { Traco } from './Traco'
 
@@ -130,7 +131,7 @@ export function PlantaIlustrada() {
         className="rota"
         d="M396 572C388 530 330 520 312 470S342 380 333 340 318 268 350 178"
       />
-      <Chama x={352} y={160} />
+      <Pegadas x={352} y={160} tamanho={34} estilo="pe" tinta="lacre" />
 
       <g className="letra" fontSize={27}>
         <text x={170} y={237}>Cozinha</text>

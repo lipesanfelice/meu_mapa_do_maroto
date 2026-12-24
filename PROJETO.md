@@ -10,6 +10,7 @@ antes de começar uma etapa e atualize ao terminar.
 npm install
 npm run dev      # desenvolvimento
 npm test         # testes do traço, da tinta, da planta e do salvamento
+npm run test:banco   # regras de acesso, contra um Supabase local (veja SUPABASE.md)
 npm run build    # confere os tipos e gera dist/
 ```
 
@@ -20,17 +21,18 @@ npm run build    # confere os tipos e gera dist/
 | Sistema visual, abertura, navegação | pronto |
 | Início | pronto (capa) |
 | Editor | pronto |
-| Mapa | mostra a planta, só para ver; sem zoom e sem moradores |
-| Moradores | tela vazia, sem ferramentas |
-| Guardar dados | neste aparelho (`localStorage`) |
-| Login e localização | fora de propósito, ficam para depois |
+| Mapa | mostra a planta e as pegadas de quem está em cada cômodo, ao vivo; sem zoom |
+| Moradores | contas, convites, perfil, presença marcada à mão, sair |
+| Guardar dados | Supabase, com cópia no aparelho; sem login, só no aparelho |
+| Localização automática | fora de propósito, fica para depois |
 
 ## Regras que valem sempre
 
 1. **Arte 100% original.** Nada de imagens, logos, músicas, nomes, frases ou
    fontes de filmes. Isso inclui os símbolos que lembram um filme específico:
-   não usamos pegadas andando nem faixas com o nome da pessoa.
-2. **Nossos símbolos:** a *chama* marca uma pessoa, a *tinta* revela e recolhe,
+   não usamos pegadas andando nem faixas com o nome da pessoa. As pegadas dos
+   moradores são um par parado, em seis desenhos nossos, e o nome fica na legenda.
+2. **Nossos símbolos:** o *par de pegadas* marca uma pessoa, a *tinta* revela e recolhe,
    a *rosa dos ventos* usa N, S, L e O.
 3. **Tudo é desenhado em SVG por código.** Sem fotos nem texturas prontas.
 4. **Celular primeiro.** Alvos de toque com 44px ou mais, sem rolagem lateral a
@@ -48,6 +50,8 @@ npm run build    # confere os tipos e gera dist/
 - **CSS puro** com variáveis; sem biblioteca de componentes.
 - **Fontes dentro do app** (pacotes Fontsource, licença SIL OFL): nenhuma
   chamada a servidores de terceiros.
+- **Supabase** para contas, banco e tempo real. É a única conversa com fora, e só
+  existe se as variáveis do `.env.example` estiverem preenchidas.
 
 ## Onde fica cada coisa
 
@@ -59,9 +63,14 @@ src/
   casa/          geometria, operações, catálogo de móveis e modelos, loja
   planta/        desenha um andar a tinta (usado no Editor e no Mapa)
   editor/        gestos, vista (zoom), alvos de toque e gavetas
+  nuvem/         Supabase: cliente, consultas, sincronia da planta e estado ao vivo
   abertura/      cálculo da tinta (tinta.ts) e animação (Abertura.tsx)
-  telas/         Casca (borda e navegação) e as quatro telas
-  estilos/       tokens.css, base.css, telas.css, editor.css, fontes.css
+  telas/         Casca (borda e navegação), as quatro telas e o convite
+  telas/moradores/  formulários e blocos da tela Moradores
+  estilos/       tokens.css, base.css, telas.css, editor.css, moradores.css, fontes.css
+supabase/
+  migrations/    tabelas e regras de acesso
+  testes/        prova de que uma casa não lê a outra
 ```
 
 ## Sistema visual
@@ -125,11 +134,54 @@ arrastar uma coisa move essa coisa, dois dedos aproximam e deslizam. O único mo
 
 ## Salvamento
 
+Com login, veja também "Casa compartilhada", abaixo.
+
 `src/casa/loja.ts` grava a casa em `localStorage` a cada mudança, com um número de
 versão. Se o formato mudar, aumente `VERSAO` e converta a versão antiga em
 `lerGuardado`: hoje, um conteúdo de versão desconhecida é separado em
 `mapa-da-casa:casa:ilegivel` e a casa começa vazia. Abas abertas ao mesmo tempo se
 atualizam. Se o aparelho não deixar gravar, o editor avisa.
+
+## Casa compartilhada
+
+O passo a passo para configurar está em `SUPABASE.md`.
+
+**Quem pode o quê**, garantido pelo banco (RLS), e não pela tela:
+
+| | De fora | Morador | Dono |
+| --- | --- | --- | --- |
+| Ver casa, planta e moradores | não | sim | sim |
+| Ver presenças | não | de quem não está invisível | de quem não está invisível |
+| Desenhar a planta | não | não | sim |
+| Convidar, remover | não | não | sim |
+| Mudar perfil e presença | não | só os seus | só os seus |
+
+- **Ao criar uma tabela nova:** ligue o RLS, tire as permissões padrão, conceda só
+  o necessário a `authenticated` e acrescente a tabela ao teste de isolamento. Um
+  teste já falha se alguma tabela pública ficar sem RLS.
+- **Toda escrita que muda quem é membro passa por função** (`criar_casa`,
+  `criar_convite`, `aceitar_convite`). Não existe permissão de inserir em `membros`.
+- **Convite:** segredo aleatório que só aparece ao criar; o banco guarda o resumo
+  (SHA-256). Vale de 1 hora a 7 dias, para várias pessoas. Vai depois do `#`, para
+  não ficar em registros de servidor. Remover alguém, ou o dono sair, cancela os
+  convites abertos, para ninguém voltar por um link antigo.
+- **Invisível é igual a "sem informação"** para os outros, inclusive para o dono:
+  não vem linha nenhuma, nem aviso de que algo mudou. "Desde" recomeça ao reaparecer.
+- **A casa nunca fica sem dono:** se ele sai, passa para quem mora há mais tempo. Se
+  não sobra ninguém, a casa é apagada com a planta. A tela avisa antes.
+- **O tempo real só traz o assunto** ("planta", "membros", "presencas"), nunca o
+  conteúdo. A cada aviso o app lê de novo, passando pelas regras. O canal
+  `casa:<id>` é privado, e só o banco fala nele.
+- **Nunca se grava por cima sem saber:** cada gravação da planta diz a versão que
+  conhece (`nuvem/sincronia.ts`). Se dois aparelhos mudaram, a pessoa escolhe.
+- **Sem rede, o desenho continua**, na cópia local, e é enviado depois, mesmo que o
+  app tenha sido fechado.
+- **Migração:** criar a casa leva a planta do aparelho; a cópia local só é apagada
+  depois de lida de volta do banco e conferida. Se a casa já existe e está vazia, a
+  tela Moradores oferece usar a planta do aparelho.
+- **Sair da conta, ou da casa, apaga as cópias** deste aparelho.
+- **Login por e-mail e senha**, porque o envio de e-mails embutido no Supabase só
+  entrega para a equipe do projeto. Com SMTP próprio, dá para trocar por link.
 
 ## Modelo de dados
 
@@ -158,22 +210,26 @@ Casa ─┬─ Andar ─┬─ Comodo
   tamanho vem do catálogo, pelo tipo.
 - **Níveis dos andares são seguidos** e sempre há um térreo (0). Apagar um andar do
   meio fecha o buraco.
+- **`DadosDaCasa` é só a planta.** Moradores e presenças vêm do banco, por
+  `useNuvem()`. A presença aponta para um cômodo que pode já ter sido apagado: aí a
+  pessoa aparece só como "em casa".
 - **Presença não guarda histórico**, só a situação atual e desde quando. Em casa
   sem cômodo conhecido é um estado válido.
 
 ## Próximas etapas (sugestão)
 
-1. **Moradores:** criar, editar e remover; escolher a tinta.
-2. **Mapa:** zoom e arrastar (dá para reusar `editor/vista.ts`); presença marcada
-   à mão, com a chama no cômodo.
-3. **Login e casa compartilhada.**
-4. **Localização**, por último.
+1. **Mapa:** zoom e arrastar (dá para reusar `editor/vista.ts`).
+2. **Localização**, por último.
 
 ## Em aberto
 
 - **Cômodos em L, janelas e tamanho dos móveis:** ficaram fora do editor.
-- **Cópia de segurança:** a casa só existe neste navegador. Limpar os dados do site
-  apaga tudo, até haver login ou um jeito de exportar.
-- **Onde guardar os dados** quando houver mais de um aparelho.
-- **Privacidade, a decidir antes da localização:** a proposta é cada pessoa ligar
-  a própria presença, poder pausá-la quando quiser, e ninguém ver histórico.
+- **Cópia de segurança:** sem login, a casa só existe neste navegador. Não há como
+  exportar a planta.
+- **Apagar a conta e mudar o nome da casa** ainda não têm botão. Apagar a conta pelo
+  painel do Supabase já leva perfil e presença junto.
+- **Só o dono desenha.** Se mais gente precisar, a sincronia terá de juntar mudanças
+  em vez de pedir para escolher uma.
+- **Privacidade, a decidir antes da localização:** já vale que cada pessoa marca a
+  própria presença, pode ficar invisível, e ninguém vê histórico. Falta decidir como
+  a pessoa liga e desliga a detecção automática.

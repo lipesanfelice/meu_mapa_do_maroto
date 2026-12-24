@@ -12,8 +12,8 @@ export function Inicio() {
       <div className="inicio__texto">
         <h1 className="titulo titulo--capa">Mapa da Casa</h1>
         <p className="lide">
-          Um pergaminho com os andares, os cômodos e as portas da sua casa, e uma pequena chama para
-          cada pessoa que mora nela.
+          Um pergaminho com os andares, os cômodos e as portas da sua casa, e um par de pegadas
+          para cada pessoa que mora nela.
         </p>
         <div className="acoes">
           <BotaoLink para="/editor" estilo="cheio">{temCasa ? 'Continuar a planta' : 'Desenhar a casa'}</BotaoLink>

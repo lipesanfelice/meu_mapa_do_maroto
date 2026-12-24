@@ -54,8 +54,6 @@ export function casaNova(): DadosDaCasa {
     portas: [],
     escadas: [],
     moveis: [],
-    moradores: [],
-    presencas: [],
   }
 }
 
@@ -266,9 +264,6 @@ export function apagarComodo(d: DadosDaCasa, id: ComodoId): DadosDaCasa {
         // O vizinho herda a porta; sem vizinho, ela some junto.
         return p.liga[1] === 'fora' ? [] : [{ ...p, liga: [p.liga[1], 'fora'] }]
       }),
-      presencas: d.presencas.map((p) =>
-        p.situacao === 'em_casa' && p.comodoId === id ? { ...p, comodoId: null } : p,
-      ),
     },
     comodo.andarId,
   )
@@ -438,7 +433,6 @@ export function apagarAndar(d: DadosDaCasa, id: AndarId): DadosDaCasa {
   const desceOsDeCima = alvo.nivel > 0 || (alvo.nivel === 0 && temAcima)
   const mover = (nivel: number) =>
     desceOsDeCima ? (nivel > alvo.nivel ? nivel - 1 : nivel) : nivel < alvo.nivel ? nivel + 1 : nivel
-  const sumidos = new Set(d.comodos.filter((c) => c.andarId === id).map((c) => c.id))
   const fica = (c: { andarId: AndarId }) => c.andarId !== id
   return {
     ...d,
@@ -451,8 +445,5 @@ export function apagarAndar(d: DadosDaCasa, id: AndarId): DadosDaCasa {
     portas: d.portas.filter(fica),
     escadas: d.escadas.filter(fica),
     moveis: d.moveis.filter(fica),
-    presencas: d.presencas.map((p) =>
-      p.situacao === 'em_casa' && p.comodoId && sumidos.has(p.comodoId) ? { ...p, comodoId: null } : p,
-    ),
   }
 }

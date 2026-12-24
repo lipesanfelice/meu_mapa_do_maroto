@@ -135,11 +135,19 @@ export const TINTAS = ['sepia', 'lacre', 'azinhavre', 'anil', 'ocre', 'amora'] a
 
 export type Tinta = (typeof TINTAS)[number]
 
+/** Desenhos de pegada que cada morador pode escolher. */
+export const PEGADAS = ['pe', 'bota', 'tenis', 'salto', 'pata', 'ave'] as const
+
+export type EstiloDePegada = (typeof PEGADAS)[number]
+
 export interface Morador {
   id: MoradorId
   casaId: CasaId
   nome: string
   tinta: Tinta
+  pegada: EstiloDePegada
+  /** Há sempre um só dono por casa: é quem desenha a planta e convida. */
+  papel: 'dono' | 'morador'
 }
 
 interface PresencaBase {
@@ -150,7 +158,8 @@ interface PresencaBase {
 
 /**
  * Onde um morador está agora. Há no máximo uma presença por morador; quem não
- * tem nenhuma é tratado como "desconhecida".
+ * tem nenhuma é tratado como "desconhecida". Quem está invisível chega aos
+ * outros assim, sem presença nenhuma.
  */
 export type Presenca =
   | (PresencaBase & {
@@ -161,7 +170,7 @@ export type Presenca =
   | (PresencaBase & { situacao: 'fora' })
   | (PresencaBase & { situacao: 'desconhecida' })
 
-/** Tudo o que é preciso para desenhar o mapa de uma casa. */
+/** A planta: tudo o que o editor desenha. Moradores e presenças ficam em src/nuvem. */
 export interface DadosDaCasa {
   casa: Casa
   andares: Andar[]
@@ -169,6 +178,4 @@ export interface DadosDaCasa {
   portas: Porta[]
   escadas: Escada[]
   moveis: Movel[]
-  moradores: Morador[]
-  presencas: Presenca[]
 }

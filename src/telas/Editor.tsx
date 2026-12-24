@@ -31,9 +31,14 @@ import {
   renomearComodo,
   virarPorta,
 } from '../casa/operacoes'
+import { BotaoLink } from '../desenho/Botao'
 import { Moldura } from '../desenho/Moldura'
+import { TerrenoVazio } from '../desenho/TerrenoVazio'
 import { useTamanho } from '../desenho/useTamanho'
+import { podeDesenhar, useNuvem } from '../nuvem/nuvem'
+import type { SituacaoDaPlanta } from '../nuvem/sincronia'
 import type { AndarId, DadosDaCasa } from '../tipos'
+import { Abrindo } from './Abrindo'
 import type { Selecao } from '../editor/alvo'
 import { GavetaDeAndares, GavetaDeModelos, GavetaDeMoveis, GavetaDoNome } from '../editor/gavetas'
 import {
@@ -61,6 +66,37 @@ const margensPara = (altura: number) =>
   altura < 330 ? { cima: 100, baixo: 26, lados: 50 } : { cima: 108, baixo: 106, lados: 48 }
 
 export function Editor() {
+  const nuvem = useNuvem()
+  if (nuvem.planta === 'abrindo') return <Abrindo />
+  if (!podeDesenhar(nuvem)) {
+    return (
+      <div className="tela mapa">
+        <header className="cabecalho">
+          <h1 className="titulo">Editor</h1>
+          <p>Quem desenha a planta desta casa é {nuvem.casa!.moradores.find((m) => m.papel === 'dono')?.nome}.</p>
+        </header>
+        <TerrenoVazio />
+        <div className="vazio">
+          <h2>Aqui você só olha</h2>
+          <p>O desenho aparece no mapa assim que muda.</p>
+          <BotaoLink para="/mapa" semente={5}>Ver o mapa</BotaoLink>
+        </div>
+      </div>
+    )
+  }
+  // Outra casa é outra folha: zoom, andar e seleção começam de novo.
+  return <Mesa key={nuvem.casa?.id} planta={nuvem.planta} />
+}
+
+const NO_BANCO: Record<SituacaoDaPlanta, string> = {
+  abrindo: '',
+  salva: 'salvo',
+  salvando: 'salvando',
+  sem_rede: 'só neste aparelho',
+  conflito: 'duas versões',
+}
+
+function Mesa({ planta }: { planta: SituacaoDaPlanta | null }) {
   const { dados, passado, futuro, salvo } = useLoja()
   const [andarEscolhido, setAndarEscolhido] = useState<AndarId | null>(null)
   const [selecaoBruta, setSelecao] = useState<Selecao | null>(null)
@@ -299,7 +335,8 @@ export function Editor() {
             <Moldura semente={31} />
             <span className="ficha__nome">
               {andar.nome}
-              {salvo && passado.length + futuro.length > 0 && <small>salvo</small>}
+              {salvo && planta && <small>{NO_BANCO[planta]}</small>}
+              {salvo && !planta && passado.length + futuro.length > 0 && <small>salvo</small>}
             </span>
             <svg className="ficha__seta" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6.3l4.6-4.9" /></svg>
           </button>

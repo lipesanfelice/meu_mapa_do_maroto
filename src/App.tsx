@@ -5,6 +5,7 @@ import { Abertura, type Fase } from './abertura/Abertura'
 import { ContextoDaAbertura } from './abertura/contexto'
 import { Pergaminho } from './desenho/Pergaminho'
 import { Casca } from './telas/Casca'
+import { Convite } from './telas/Convite'
 import { Editor } from './telas/Editor'
 import { Inicio } from './telas/Inicio'
 import { Mapa } from './telas/Mapa'
@@ -19,6 +20,7 @@ const rotas = createHashRouter([
       { path: '/editor', element: <Editor /> },
       { path: '/moradores', element: <Moradores /> },
       { path: '/mapa', element: <Mapa /> },
+      { path: '/convite/:segredo', element: <Convite /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

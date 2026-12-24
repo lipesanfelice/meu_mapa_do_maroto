@@ -1,7 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { BordaDoMapa } from '../desenho/BordaDoMapa'
 import { IconeCasa, IconeMapa, IconeMoradores, IconePena } from '../desenho/icones'
+import { conviteGuardado, useNuvem } from '../nuvem/nuvem'
+import { Recados } from './Recados'
 
 const DESTINOS: { para: string; nome: string; icone: ReactNode }[] = [
   { para: '/', nome: 'Início', icone: <IconeCasa /> },
@@ -15,6 +17,17 @@ export function Casca() {
   const { pathname } = useLocation()
   const conteudo = useRef<HTMLElement>(null)
   const anterior = useRef(pathname)
+
+  const navegar = useNavigate()
+  const { conta, trocandoSenha } = useNuvem()
+  const entrou = typeof conta !== 'string'
+
+  // Os links do e-mail voltam para o início: leva a pessoa ao que ela veio fazer.
+  useEffect(() => {
+    if (trocandoSenha) return void navegar('/moradores')
+    const segredo = entrou && conviteGuardado.ler()
+    if (segredo) void navegar(`/convite/${segredo}`)
+  }, [entrou, trocandoSenha, navegar])
 
   useEffect(() => {
     const nome = DESTINOS.find((d) => d.para === pathname)?.nome
@@ -42,6 +55,7 @@ export function Casca() {
       <main className="conteudo" key={pathname} ref={conteudo} tabIndex={-1}>
         <Outlet />
       </main>
+      <Recados />
     </div>
   )
 }
