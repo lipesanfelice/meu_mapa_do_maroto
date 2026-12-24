@@ -1,5 +1,5 @@
 import { curvaAberta, mancha, sorteio, type Sorteio } from './traco'
-import { Traco } from './Traco'
+import { Traco } from './DesenhoDoTraco'
 import type { Ponto } from '../tipos'
 
 /** Gomos de folhagem em volta de um centro, do ângulo `de` até `ate` (graus). */

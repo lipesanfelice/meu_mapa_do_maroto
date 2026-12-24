@@ -31,28 +31,31 @@ Toda a arte é original e desenhada por código, em SVG.
 - **Quem fica invisível** some do mapa, do quadro e das visitas. Nem o dono da casa sabe.
 - **As permissões ficam no banco de dados,** e não só na tela: uma casa não lê nada da outra.
 
-## Experimentar no seu computador
+## Abrir no seu computador
 
-Precisa do [Node.js](https://nodejs.org) 22.22 ou mais novo.
+1. [Baixe o projeto](https://github.com/lipesanfelice/meu_mapa_do_maroto/archive/refs/heads/main.zip)
+   e extraia o ZIP.
+2. Dentro da pasta, abra o arquivo do seu sistema:
 
-```bash
-git clone https://github.com/lipesanfelice/meu_mapa_do_maroto.git
-```
+   | Sistema | Arquivo |
+   | --- | --- |
+   | Windows | dois cliques em `iniciar-windows` |
+   | Mac | dois cliques em `iniciar-mac` |
+   | Linux | no terminal, `sh iniciar-linux.sh` |
 
-```bash
-cd meu_mapa_do_maroto
-```
+Pronto: ele instala tudo o que falta e abre o mapa no navegador. A primeira vez leva alguns
+minutos e precisa de internet; as outras, segundos. Para parar, feche a janela preta.
 
-```bash
-npm install
-```
+- **Falta o Node.js?** É o único programa necessário, e é gratuito. No Windows, o arquivo se
+  oferece para instalar. No Mac e no Linux, instale a versão LTS de
+  [nodejs.org](https://nodejs.org/pt/download) e abra o arquivo de novo.
+- **O Windows mostrou um aviso azul?** Toque em **Mais informações → Executar assim mesmo**. Ele
+  aparece em arquivos baixados da internet.
+- **O Mac não deixou abrir?** Vá em **Ajustes do Sistema → Privacidade e Segurança** e toque em
+  **Abrir Mesmo Assim**.
 
-```bash
-npm run dev
-```
-
-Abra o endereço que aparecer, normalmente <http://localhost:5173>. Assim já dá para desenhar a
-casa, que fica guardada só naquele navegador. Contas, moradores e recados precisam do Supabase.
+Assim já dá para desenhar a casa, que fica guardada só naquele navegador. Contas, moradores e
+recados precisam do Supabase, no próximo passo.
 
 ## Usar com a família
 
@@ -99,6 +102,7 @@ Feito com React, TypeScript e Vite, com Supabase para contas, banco e tempo real
 
 | Comando | O que faz |
 | --- | --- |
+| `npm start` | instala o que falta e abre o app, como os arquivos `iniciar-*` |
 | `npm run dev` | abre o app para desenvolver |
 | `npm test` | roda os testes do app |
 | `npm run test:banco` | testa as permissões do banco; precisa do Docker e do Supabase local, como explica o fim do [SUPABASE.md](SUPABASE.md) |

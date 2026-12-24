@@ -1,5 +1,5 @@
 import { arco, linha, sorteio } from './traco'
-import { Traco } from './Traco'
+import { Traco } from './DesenhoDoTraco'
 
 const r = sorteio(32)
 const pontaEm = (graus: number, raio: number) => ({

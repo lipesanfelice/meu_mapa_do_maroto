@@ -2,7 +2,7 @@ import { arco, cantos, linha, mancha, poligono, retangulo, sorteio } from './tra
 import { Arvore, Capim, Trilha } from './natureza'
 import { Pegadas } from './Pegadas'
 import { RosaDosVentos } from './RosaDosVentos'
-import { Traco } from './Traco'
+import { Traco } from './DesenhoDoTraco'
 
 /*
  * Casa inventada, só para ilustrar a capa: cozinha (alto, à esquerda), sala

@@ -1,0 +1,4 @@
+# O Windows só entende o .bat com o fim de linha dele; o Mac e o Linux, o contrário.
+*.bat text eol=crlf
+*.sh text eol=lf
+*.command text eol=lf

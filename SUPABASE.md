@@ -74,7 +74,8 @@ Em **Authentication → URL Configuration**:
    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
 
-3. Rode `npm run dev` de novo e abra **Moradores**.
+3. Feche o app, abra de novo pelo arquivo `iniciar` do seu sistema (ou `npm start`) e vá em
+   **Moradores**.
 
 Esses dois valores são públicos e podem ir no app. **A chave secreta
 (`sb_secret_...` ou `service_role`) não**: ela passa por cima de todas as regras.

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Notificacoes } from '../correio/Notificacoes'
+import { Notificacoes } from '../correio/GavetaDasNotificacoes'
 import { Gaveta } from '../editor/Gaveta'
 import { useLoja } from '../casa/loja'
 import { podeDesenhar, useNuvem } from '../nuvem/nuvem'

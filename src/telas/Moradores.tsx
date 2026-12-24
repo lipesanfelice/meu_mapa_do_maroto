@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { mancha, sorteio } from '../desenho/traco'
-import { Traco } from '../desenho/Traco'
+import { Traco } from '../desenho/DesenhoDoTraco'
 import { atualizar, useNuvem } from '../nuvem/nuvem'
 import { Abrindo } from './Abrindo'
 import { Casa, SairDaConta } from './moradores/Casa'

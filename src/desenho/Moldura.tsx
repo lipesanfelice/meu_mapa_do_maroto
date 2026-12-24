@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { cantos, curvaFechada, retangulo, sorteio } from './traco'
-import { Traco } from './Traco'
+import { Traco } from './DesenhoDoTraco'
 import { useTamanho } from './useTamanho'
 
 interface Props {

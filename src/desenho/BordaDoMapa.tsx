@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { linha, retangulo, sorteio } from './traco'
-import { Traco } from './Traco'
+import { Traco } from './DesenhoDoTraco'
 import { useTamanho } from './useTamanho'
 
 /** Moldura de carta antiga: dois riscos e uma régua de trechos claros e escuros. */

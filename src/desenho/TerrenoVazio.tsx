@@ -1,7 +1,7 @@
 import { arco, retangulo, sorteio } from './traco'
 import { Arvore, Capim, Trilha } from './natureza'
 import { RosaDosVentos } from './RosaDosVentos'
-import { Traco } from './Traco'
+import { Traco } from './DesenhoDoTraco'
 
 const r = sorteio(411)
 const estacas = [[190, 130], [470, 130], [470, 330], [190, 330]].map(([x, y]) => retangulo(x! - 5, y! - 5, 10, 10, r))

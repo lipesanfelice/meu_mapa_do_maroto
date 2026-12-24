@@ -7,8 +7,8 @@ antes de mudar algo e atualize ao terminar. Para conhecer e usar o app, veja o `
 ## Como rodar
 
 ```bash
-npm install
-npm run dev      # desenvolvimento
+npm start        # instala o que falta e abre o app; é o que os arquivos iniciar-* rodam
+npm run dev      # desenvolvimento, depois de instalado
 npm test         # testes do traço, da planta, do salvamento, da presença, do mapa, do correio, dos enfeites e das visitas
 npm run test:banco   # regras de acesso, contra um Supabase local (veja SUPABASE.md)
 npm run build    # confere os tipos e gera dist/
@@ -51,7 +51,8 @@ Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
    partir de 320px, e funcionando com o aparelho deitado.
 5. **Legível antes de antigo.** Texto corrido em Alegreya, com 16px ou mais.
 6. **Interface, código e documentos em português.** Nos nomes do código, sem
-   acentos.
+   acentos. Dois arquivos da mesma pasta nunca diferem só por maiúsculas ou pela
+   extensão: no Windows e no Mac um é confundido com o outro, e um teste confere.
 7. **A interface não finge.** Não há botão que não faça nada.
 
 ## Tecnologia
