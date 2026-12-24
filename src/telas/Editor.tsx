@@ -32,6 +32,7 @@ import {
   virarPorta,
 } from '../casa/operacoes'
 import { BotaoLink } from '../desenho/Botao'
+import { BotaoRedondo } from '../desenho/BotaoRedondo'
 import { Moldura } from '../desenho/Moldura'
 import { TerrenoVazio } from '../desenho/TerrenoVazio'
 import { useTamanho } from '../desenho/useTamanho'
@@ -483,14 +484,6 @@ function Ferramenta({ nome, icone, ligada, aoTocar }: { nome: string; icone: Rea
       <Moldura estilo={ligada ? 'cheia' : 'simples'} semente={nome.length * 7} />
       {icone}
       <span>{nome}</span>
-    </button>
-  )
-}
-
-function BotaoRedondo({ nome, desligado, aoTocar, children }: { nome: string; desligado?: boolean; aoTocar: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className="redondo" aria-label={nome} title={nome} disabled={desligado} onClick={aoTocar}>
-      {children}
     </button>
   )
 }

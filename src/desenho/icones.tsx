@@ -39,3 +39,19 @@ export const IconeMapa = () => (
     <path d="M14.3 14.2l3.7 3.9M18.2 14l-4 4.2" className="icone__marca" />
   </Icone>
 )
+
+export const IconeLupa = () => (
+  <Icone>
+    <path d="M13.6 5.2c5-.3 8.6 3.3 8.5 8.1-.1 4.9-3.7 8.4-8.6 8.4-4.8-.1-8.3-3.6-8.2-8.5.1-4.6 3.6-7.8 8.3-8ZM19.9 19.7c2.4 2.3 4.6 4.4 6.9 6.9" />
+  </Icone>
+)
+
+/** Três réguas com um peso em cada: ajustes. */
+export const IconeAjustes = () => (
+  <Icone>
+    <path d="M5 9.1c4.7-.2 8.4.1 11.2-.1M23 9c1.5.1 2.7-.1 4.1 0M5 16.1c1.4-.1 2.4.1 3.9 0M15.7 16c4.1.2 7.4-.1 11.3.1M5 23.1c5.3-.2 9.7.1 14 0M25.7 23c.5 0 .9 0 1.3.1" />
+    <circle cx="19.6" cy="9" r="3.3" />
+    <circle cx="12.3" cy="16" r="3.3" />
+    <circle cx="22.4" cy="23" r="3.3" />
+  </Icone>
+)

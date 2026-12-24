@@ -9,10 +9,12 @@ antes de começar uma etapa e atualize ao terminar.
 ```bash
 npm install
 npm run dev      # desenvolvimento
-npm test         # testes do traço, da tinta, da planta e do salvamento
+npm test         # testes do traço, da planta, do salvamento, da presença e do mapa
 npm run test:banco   # regras de acesso, contra um Supabase local (veja SUPABASE.md)
 npm run build    # confere os tipos e gera dist/
 ```
+
+Para pôr no ar, veja `PUBLICAR.md`.
 
 ## Situação
 
@@ -21,19 +23,21 @@ npm run build    # confere os tipos e gera dist/
 | Sistema visual, abertura, navegação | pronto |
 | Início | pronto (capa) |
 | Editor | pronto |
-| Mapa | mostra a planta e as pegadas de quem está em cada cômodo, ao vivo; sem zoom |
+| Mapa | pronto: pegadas que caminham, faixas com o nome, zoom, andares, busca, ao vivo |
 | Moradores | contas, convites, perfil, presença, sair |
 | Presença | toque no mapa, QR code ou NFC por cômodo, e GPS só para "em casa" ou "fora" |
+| Instalar (PWA) | pronto; conferido no Chromium, falta conferir em aparelhos de verdade |
+| Publicação | fluxo manual para o GitHub Pages, em `.github/workflows/publicar.yml` |
 | Guardar dados | Supabase, com cópia no aparelho; sem login, só no aparelho |
 
 ## Regras que valem sempre
 
-1. **Arte 100% original.** Nada de imagens, logos, músicas, nomes, frases ou
-   fontes de filmes. Isso inclui os símbolos que lembram um filme específico:
-   não usamos pegadas andando nem faixas com o nome da pessoa. As pegadas dos
-   moradores são um par parado, em seis desenhos nossos, e o nome fica na legenda.
-2. **Nossos símbolos:** o *par de pegadas* marca uma pessoa, a *tinta* revela e recolhe,
-   a *rosa dos ventos* usa N, S, L e O.
+1. **Arte 100% original.** Nada de imagens, logos, músicas, sons, nomes, frases ou
+   fontes de filmes. Pegadas que andam e faixas com o nome fazem parte do app, a pedido
+   do dono do projeto, mas com desenho nosso: seis pegadas próprias, e a faixa é uma
+   tira de papel rasgado com costura na cor da pessoa.
+2. **Nossos símbolos:** as *pegadas* marcam uma pessoa (dentro de um selo quando está
+   parada), a *tinta* revela e recolhe, a *rosa dos ventos* usa N, S, L e O.
 3. **Tudo é desenhado em SVG por código.** Sem fotos nem texturas prontas.
 4. **Celular primeiro.** Alvos de toque com 44px ou mais, sem rolagem lateral a
    partir de 320px, e funcionando com o aparelho deitado.
@@ -64,14 +68,21 @@ src/
   desenho/       sistema visual: traço, molduras, papel, ícones, ilustrações
   casa/          geometria, operações, catálogo de móveis e modelos, loja
   planta/        desenha um andar a tinta (usado no Editor e no Mapa)
+  mapa/          caminho, passos, lugares, faixas, animação e folha com zoom
+  ajustes/       animações, contraste, sons e instalação
+  som/           sons feitos por código
   editor/        gestos, vista (zoom), alvos de toque e gavetas
   presenca/      quem está onde: leituras, regras, fila sem internet e sensores
   nuvem/         Supabase: cliente, consultas, sincronia da planta e estado ao vivo
   abertura/      cálculo da tinta (tinta.ts) e animação (Abertura.tsx)
   telas/         Casca (borda e navegação), as quatro telas e o convite
   telas/moradores/  formulários e blocos da tela Moradores
-  estilos/       tokens.css, base.css, telas.css, editor.css, moradores.css, fontes.css
-public/sw.js     guarda o app no aparelho, para abrir sem internet
+  estilos/       tokens.css, base.css, telas.css, editor.css, mapa.css, moradores.css, fontes.css
+public/
+  sw.js                 guarda o app no aparelho, para abrir sem internet
+  manifesto.webmanifest nome, ícones e atalhos do app instalado
+  icone.svg             o desenho; os icone-*.png são cópias dele em tamanhos fixos
+  tela-*.jpg            telas de uma casa inventada, mostradas ao instalar
 supabase/
   migrations/    tabelas e regras de acesso
   testes/        prova de que uma casa não lê a outra
@@ -105,8 +116,8 @@ supabase/
 3. **Revelado:** a camada da abertura é removida e o foco vai para o conteúdo.
 
 A abertura aparece uma vez por aba (`sessionStorage`), em qualquer tela.
-"Recolher a tinta", no Início, volta à folha em branco. Com "reduzir movimento"
-ligado no aparelho, a troca é imediata.
+"Recolher a tinta", no Início, volta à folha em branco. Com "Reduzir animações"
+ligado (veja "Ajustes"), a troca é imediata.
 
 ## Editor
 
@@ -145,6 +156,43 @@ versão. Se o formato mudar, aumente `VERSAO` e converta a versão antiga em
 `lerGuardado`: hoje, um conteúdo de versão desconhecida é separado em
 `mapa-da-casa:casa:ilegivel` e a casa começa vazia. Abas abertas ao mesmo tempo se
 atualizam. Se o aparelho não deixar gravar, o editor avisa.
+
+## Mapa
+
+```
+presenças do banco ─> palco ─> pegadas, selos e faixas
+                       │
+                       ├─ rota.ts    por quais portas e escadas passar
+                       ├─ passos.ts  onde fica cada pisada, e para onde aponta
+                       ├─ vagas.ts   onde cada pessoa para dentro do cômodo
+                       └─ faixas.ts  põe os nomes sem um cobrir o outro
+```
+
+- **O caminho é imaginado.** O app só sabe o cômodo de antes e o de agora. Desenha o
+  trajeto mais curto pelas portas e escadas, desviando dos móveis. Não é por onde a
+  pessoa passou, e nada disso é guardado.
+- **Sem porta ligando os cômodos**, as pegadas somem de um lado e surgem do outro. Quem
+  chega ou sai usa a porta da rua, se houver.
+- **Ao abrir o mapa ninguém caminha:** só mudanças vistas com a tela aberta.
+- **Faixas nunca se cobrem.** Se não couber ao lado da pessoa, a faixa se afasta e um fio
+  mostra de quem é. As faixas podem cobrir o nome de um cômodo, se faltar espaço.
+- **Mais de 30 minutos sem notícia:** faixa e selo tracejados, com a idade.
+- **Procurar** leva ao andar da pessoa, aproxima e passa a acompanhá-la. Mexer na folha ou
+  trocar de andar não é desfeito enquanto ela estiver parada.
+- **Zoom:** dois dedos, roda, toque duplo, botões ou as teclas +, -, 0 e setas. A conta é a
+  mesma do editor (`editor/vista.ts`).
+- **A rosa dos ventos é enfeite:** o N aponta para cima, e não para o norte da casa.
+- **Desempenho:** só há quadros de animação enquanto alguém anda ou a tinta seca.
+
+## Ajustes
+
+Ficam em `localStorage` (`mapa-da-casa:ajustes`) e valem só no aparelho.
+
+- **Reduzir animações** e **Mais contraste** começam como o aparelho pede. No CSS, use
+  `[data-movimento='parado']` e `[data-contraste='forte']`, e não `@media`: a escolha da
+  pessoa vale mais que a do aparelho.
+- **Contraste:** 4,5:1 no normal e 7:1 no forte. `mapa.test.ts` confere as cores.
+- **Sons** começam desligados e são sintetizados na hora (`som/sons.ts`), sem arquivos.
 
 ## Casa compartilhada
 
@@ -277,7 +325,8 @@ Casa ─┬─ Andar ─┬─ Comodo
 
 ## Próximas etapas (sugestão)
 
-1. **Mapa:** zoom e arrastar (dá para reusar `editor/vista.ts`).
+1. **Conferir em aparelhos de verdade**, sobretudo no iPhone: a lista está no passo 7 do
+   `PUBLICAR.md`.
 2. **Outros sensores**, se fizerem falta (veja "Presença").
 
 ## Em aberto
@@ -293,3 +342,7 @@ Casa ─┬─ Andar ─┬─ Comodo
   tira a pessoa da outra; os 30 minutos resolvem sozinhos.
 - **Gravar a NFC pelo próprio app** só é possível no Chrome do Android. Por ora, o app
   copia o link e a pessoa grava com outro app.
+- **iPhone:** o app instalado e o Safari guardam contas separadas, e uma etiqueta lida pela
+  câmera abre no Safari. Não há como mudar isso pelo app.
+- **O endereço publicado** vem do nome do repositório. Mudar um muda o outro, e as etiquetas
+  impressas deixam de abrir.

@@ -1,17 +1,20 @@
-import { useState, type KeyboardEvent } from 'react'
-import { useLocation } from 'react-router'
-import { uniao } from '../casa/geometria'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Link, useLocation } from 'react-router'
+import { abrirAjustes, useAjustes, useAjustesAbertos } from '../ajustes/ajustes'
 import { useLoja } from '../casa/loja'
-import { caixaDoComodo, comodosDo } from '../casa/operacoes'
+import { comodosDo } from '../casa/operacoes'
 import { BotaoLink } from '../desenho/Botao'
-import { MarcaDaPessoa, Pegadas } from '../desenho/Pegadas'
+import { BotaoRedondo } from '../desenho/BotaoRedondo'
+import { IconeAjustes, IconeLupa } from '../desenho/icones'
+import { MarcaDaPessoa } from '../desenho/Pegadas'
 import { TerrenoVazio } from '../desenho/TerrenoVazio'
-import { useTamanho } from '../desenho/useTamanho'
+import { FolhaDoMapa, type Foco } from '../mapa/FolhaDoMapa'
+import type { Pessoa } from '../mapa/Gente'
 import { podeDesenhar, useNuvem } from '../nuvem/nuvem'
 import { estouNoComodo, useAgora, usePresencas } from '../presenca/presenca'
-import { descrever, retratar } from '../presenca/regras'
-import { PlantaDoAndar } from '../planta/PlantaDoAndar'
-import type { AndarId, Comodo, ComodoId, DadosDaCasa, Morador } from '../tipos'
+import { descrever, retratar, type Retrato } from '../presenca/regras'
+import { tocar } from '../som/sons'
+import type { AndarId, Comodo, ComodoId, DadosDaCasa, Morador, MoradorId } from '../tipos'
 import { Abrindo } from './Abrindo'
 import { Esperando } from './moradores/MinhaPresenca'
 import { Erro, usePedido } from './moradores/partes'
@@ -20,150 +23,271 @@ export function Mapa() {
   const { dados } = useLoja()
   const nuvem = useNuvem()
   if (nuvem.planta === 'abrindo') return <Abrindo />
-  const temCasa = dados.comodos.length > 0
+  if (dados.comodos.length) return <MapaDaCasa key={nuvem.casa?.id} dados={dados} />
   const desenha = podeDesenhar(nuvem)
   return (
-    <div className={`tela mapa${temCasa ? ' mapa--com-casa' : ''}`}>
+    <div className="tela mapa">
       <header className="cabecalho">
         <h1 className="titulo">{nuvem.casa?.nome ?? 'Mapa'}</h1>
-        {!nuvem.casa && (
-          <p>{temCasa ? 'A sua casa, como está no editor.' : 'A casa inteira num só olhar, com quem está em cada cômodo.'}</p>
-        )}
-        {temCasa && nuvem.casa && <Quem />}
+        {!nuvem.casa && <p>A casa inteira num só olhar, com quem está em cada cômodo.</p>}
       </header>
-      {temCasa ? (
-        <Casa key={nuvem.casa?.id} dados={dados} />
-      ) : (
-        <>
-          <TerrenoVazio />
-          <div className="vazio">
-            <h2>O terreno está vazio</h2>
-            <p>{desenha ? 'O mapa aparece quando a casa for desenhada.' : 'O mapa aparece aqui assim que alguém desenhar a planta.'}</p>
-            {desenha && <BotaoLink para="/editor" semente={5}>Ir para o editor</BotaoLink>}
-          </div>
-        </>
-      )}
+      <TerrenoVazio />
+      <div className="vazio">
+        <h2>O terreno está vazio</h2>
+        <p>{desenha ? 'O mapa aparece quando a casa for desenhada.' : 'O mapa aparece aqui assim que alguém desenhar a planta.'}</p>
+        {desenha && <BotaoLink para="/editor" semente={5}>Ir para o editor</BotaoLink>}
+      </div>
     </div>
   )
 }
 
-/** Quem é cada par de pegadas, e onde está. */
-function Quem() {
+interface NaLista {
+  morador: Morador
+  retrato: Retrato
+  /** "Cozinha", "fora de casa", "visto por último há 40 min: Sala"… */
+  texto: string
+}
+
+function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
   const { casa, invisivel, semNoticias } = useNuvem()
-  const { dados } = useLoja()
-  const { de } = usePresencas()
-  const agora = useAgora()
-  return (
-    <>
-      <ul className="quem">
-        {casa!.moradores.map((m) => (
-          <li key={m.id}>
-            <MarcaDaPessoa estilo={m.pegada} tinta={m.tinta} />
-            <span>
-              <strong>{m.nome}</strong>
-              <small>
-                {descrever(de(m.id), (id) => dados.comodos.find((c) => c.id === id)?.nome, agora)}
-                {m.id === casa!.eu.id && invisivel && ' (só você vê)'}
-              </small>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {semNoticias && <p className="sem-noticias" role="status">Sem internet: as pessoas podem ter mudado de lugar.</p>}
-    </>
-  )
-}
-
-interface NoLugar {
-  pessoa: Morador
-  /** false: visto por último aqui, mas a notícia já é velha. */
-  atual: boolean
-}
-
-/** Planta de um andar por vez, com as pegadas de quem está em cada cômodo. Tocar em um cômodo o escolhe. */
-function Casa({ dados }: { dados: DadosDaCasa }) {
-  const { casa } = useNuvem()
   const { de } = usePresencas()
   const agora = useAgora()
   // Quem chega pela etiqueta já encontra o cômodo escolhido.
   const pedido = (useLocation().state as { comodoId?: ComodoId } | null)?.comodoId
   const [comodoId, setComodoId] = useState(pedido)
-  const [andarId, setAndarId] = useState<AndarId | undefined>(() => dados.comodos.find((q) => q.id === pedido)?.andarId)
-  const [area, { largura, altura }] = useTamanho<SVGSVGElement>()
+  const [andarPedido, setAndarPedido] = useState<AndarId | undefined>(() => dados.comodos.find((q) => q.id === pedido)?.andarId)
+  const [seguido, setSeguido] = useState<MoradorId | null>(null)
+  const [foco, setFoco] = useState<Foco | null>(null)
+  const [recadoSobre, setRecadoSobre] = useRecado<MoradorId>()
+  const { parado } = useAjustes()
+
   const andares = dados.andares.filter((a) => comodosDo(dados, a.id).length).sort((a, b) => b.nivel - a.nivel)
-  const andar = andares.find((a) => a.id === andarId) ?? andares.find((a) => a.nivel === 0) ?? andares.at(-1)!
-  const comodos = comodosDo(dados, andar.id)
-  const escolhido = comodos.find((q) => q.id === comodoId)
-  const c = uniao(comodos.map(caixaDoComodo))!
-  const escala = Math.max(0.05, Math.min((largura - 16) / (c.l + 40), (altura - 16) / (c.a + 40), 0.9))
-  const em = (comodo: Comodo): NoLugar[] =>
-    casa?.moradores.flatMap((pessoa) => {
-      const r = retratar(de(pessoa.id), agora)
-      return r.comodoId === comodo.id ? [{ pessoa, atual: r.comodoAtual }] : []
-    }) ?? []
+  const andar = andares.find((a) => a.id === andarPedido) ?? andares.find((a) => a.nivel === 0) ?? andares.at(-1)!
+  const escolhido = comodosDo(dados, andar.id).find((q) => q.id === comodoId)
+  const nomeDo = (id: ComodoId) => dados.comodos.find((c) => c.id === id)?.nome
+
+  const lista: NaLista[] = (casa?.moradores ?? []).map((morador) => {
+    const p = de(morador.id)
+    return { morador, retrato: retratar(p, agora), texto: descrever(p, nomeDo, agora) }
+  })
+  const pessoas: Pessoa[] = lista.map(({ morador, retrato: r }) => ({
+    morador,
+    alvo: { id: morador.id, onde: r.situacao === 'fora' ? 'fora' : r.comodoId, atual: r.comodoId ? r.comodoAtual : r.atual },
+    vistoEm: r.desde,
+  }))
+  const em = (c: Comodo) => lista.filter((q) => q.retrato.comodoId === c.id)
+
+  const irPara = useCallback((id: AndarId) => {
+    setAndarPedido((antes) => {
+      if (antes !== id) tocar('papel')
+      return id
+    })
+  }, [])
+
+  function procurar({ morador: m, retrato: r }: NaLista) {
+    if (seguido === m.id) {
+      setSeguido(null)
+      return setRecadoSobre(null)
+    }
+    setSeguido(m.id)
+    const comodo = dados.comodos.find((c) => c.id === r.comodoId)
+    if (comodo) {
+      irPara(comodo.andarId)
+      setFoco((f) => ({ comodoId: comodo.id, vez: (f?.vez ?? 0) + 1 }))
+      tocar('achou')
+    }
+    setRecadoSobre(m.id)
+  }
+
+  // Sem ninguém caminhando, a folha vai direto ao cômodo novo de quem foi procurado.
+  const daVez = lista.find((q) => q.morador.id === seguido)?.retrato.comodoId ?? null
+  const antes = useRef({ seguido, daVez })
+  useEffect(() => {
+    const mudou = antes.current.seguido === seguido && antes.current.daVez !== daVez
+    antes.current = { seguido, daVez }
+    const comodo = dados.comodos.find((c) => c.id === daVez)
+    if (!mudou || !seguido) return
+    setRecadoSobre(seguido)
+    if (!parado || !comodo) return
+    irPara(comodo.andarId)
+    setFoco((f) => ({ comodoId: comodo.id, vez: (f?.vez ?? 0) + 1 }))
+  }, [seguido, daVez])
+  const sobre = lista.find((q) => q.morador.id === recadoSobre)
+
+  return (
+    <div className="mapa mapa--com-casa">
+      <div className="mapa__lado">
+        <Topo titulo={casa?.nome ?? 'Mapa'} lista={lista} euId={casa?.eu.id} invisivel={!!invisivel} seguido={seguido} aoProcurar={procurar} />
+        {semNoticias && <p className="sem-noticias" role="status">Sem internet: as pessoas podem ter mudado de lugar.</p>}
+        {casa ? (
+          <EstouAqui comodo={escolhido} gente={escolhido ? em(escolhido) : []} semPorta={!!escolhido && semPorta(dados, escolhido)} />
+        ) : (
+          <p className="mapa__sozinho">A sua casa, como está no editor. <Link to="/moradores">Convide quem mora com você</Link> para ver as pessoas aqui.</p>
+        )}
+      </div>
+      <FolhaDoMapa
+        dados={dados}
+        andarId={andar.id}
+        nomeDoAndar={andar.nome}
+        pessoas={pessoas}
+        escolhe={!!casa}
+        comodoId={comodoId}
+        aoEscolher={setComodoId}
+        foco={foco}
+        seguido={seguido}
+        aoTrocarDeAndar={irPara}
+      >
+        {andares.length > 1 && (
+          <div className="etiquetas mapa__andares sobre-o-mapa" role="group" aria-label="Andar">
+            {andares.map((a) => {
+              const n = comodosDo(dados, a.id).flatMap(em).filter((g) => g.retrato.comodoAtual).length
+              return (
+                <button key={a.id} type="button" className="etiqueta" aria-pressed={a.id === andar.id} onClick={() => irPara(a.id)}>
+                  {a.nome}
+                  {n > 0 && <span className="mapa__conta"><span aria-hidden="true">{n}</span><span className="so-leitor">, {n === 1 ? '1 pessoa' : `${n} pessoas`}</span></span>}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <p className="mapa__recado" role="status">{sobre && <span>{sobre.morador.nome}: {sobre.texto}</span>}</p>
+      </FolhaDoMapa>
+      <Novidades lista={lista} />
+    </div>
+  )
+}
+
+/** Um recado que some sozinho. */
+function useRecado<T>() {
+  const [recado, setRecado] = useState<T | null>(null)
+  useEffect(() => {
+    if (!recado) return
+    const t = setTimeout(() => setRecado(null), 5000)
+    return () => clearTimeout(t)
+  }, [recado])
+  return [recado, setRecado] as const
+}
+
+const semPorta = (d: DadosDaCasa, c: Comodo) => d.comodos.length > 1 && !d.portas.some((p) => p.liga.includes(c.id))
+
+/* ---- Título, busca e quem mora aqui ---- */
+
+const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+
+interface PropsDoTopo {
+  titulo: string
+  lista: NaLista[]
+  euId?: MoradorId
+  invisivel: boolean
+  seguido: MoradorId | null
+  aoProcurar: (q: NaLista) => void
+}
+
+function Topo({ titulo, lista, euId, invisivel, seguido, aoProcurar }: PropsDoTopo) {
+  const [busca, setBusca] = useState('')
+  const [buscando, setBuscando] = useState(false)
+  const campo = useRef<HTMLInputElement>(null)
+  const ajustesAbertos = useAjustesAbertos()
+  const achados = useMemo(() => lista.filter((q) => simples(q.morador.nome).includes(simples(busca))), [lista, busca])
+
+  const fechar = () => {
+    setBusca('')
+    setBuscando(false)
+  }
+  const aoTeclar = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') fechar()
+    if (e.key === 'Enter' && busca && achados[0]) {
+      e.preventDefault()
+      if (achados[0].morador.id !== seguido) aoProcurar(achados[0])
+      // Recolhe o teclado do celular, que cobriria o mapa.
+      campo.current?.blur()
+    }
+  }
 
   return (
     <>
-      <svg ref={area} className="mapa__planta" role={casa ? 'group' : 'img'} aria-label={`Planta do ${andar.nome}`}>
-        {largura > 0 && (
-          <g transform={`translate(${largura / 2} ${altura / 2}) scale(${escala}) translate(${-c.x - c.l / 2} ${-c.y - c.a / 2})`}>
-            <PlantaDoAndar dados={dados} andarId={andar.id} escala={escala} />
-            {comodos.map((q) => <NoComodo key={q.id} comodo={q} gente={em(q)} escala={escala} />)}
-            {casa && comodos.map((q) => (
-              <Toque key={q.id} comodo={q} escolhido={q.id === comodoId} escala={escala} aoTocar={() => setComodoId(q.id === comodoId ? undefined : q.id)} />
-            ))}
-          </g>
+      <header className="mapa__topo" data-buscando={buscando}>
+        <h1 className="titulo">{titulo}</h1>
+        {lista.length > 0 && (
+          <>
+            <div className="busca" role="search">
+              <IconeLupa />
+              <input
+                ref={campo}
+                type="search"
+                aria-label="Procurar morador"
+                placeholder="Procurar morador"
+                autoComplete="off"
+                enterKeyHint="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                onKeyDown={aoTeclar}
+              />
+              <button type="button" className="ligacao busca__fechar" onClick={fechar}>Fechar</button>
+            </div>
+            <span className="busca__abrir">
+              <BotaoRedondo
+                nome="Procurar morador"
+                aoTocar={() => {
+                  setBuscando(true)
+                  // Depois de aparecer: o iPhone só abre o teclado dentro do toque.
+                  requestAnimationFrame(() => campo.current?.focus())
+                }}
+              >
+                <IconeLupa />
+              </BotaoRedondo>
+            </span>
+          </>
         )}
-      </svg>
-      {andares.length > 1 && (
-        <div className="etiquetas mapa__andares" role="group" aria-label="Andar">
-          {andares.map((a) => {
-            const gente = comodosDo(dados, a.id).flatMap(em).filter((g) => g.atual).length
-            return (
-              <button key={a.id} type="button" className="etiqueta" aria-pressed={a.id === andar.id} onClick={() => setAndarId(a.id)}>
-                {a.nome}
-                {gente > 0 && <small> · {gente === 1 ? '1 pessoa' : `${gente} pessoas`}</small>}
+        <BotaoRedondo nome="Ajustes" aberto={ajustesAbertos} aoTocar={() => abrirAjustes(!ajustesAbertos)}><IconeAjustes /></BotaoRedondo>
+      </header>
+      {lista.length > 0 && (
+        <ul className="quem" aria-label="Moradores">
+          {achados.map((q) => (
+            <li key={q.morador.id}>
+              <button type="button" className="pessoa" aria-pressed={seguido === q.morador.id} onClick={() => aoProcurar(q)}>
+                <MarcaDaPessoa estilo={q.morador.pegada} tinta={q.morador.tinta} />
+                <span>
+                  <strong>{q.morador.nome}</strong>
+                  <small>
+                    {q.texto}
+                    {q.morador.id === euId && invisivel && ' (só você vê)'}
+                  </small>
+                </span>
               </button>
-            )
-          })}
-        </div>
+            </li>
+          ))}
+          {!achados.length && <li className="quem__ninguem" role="status">Ninguém com esse nome mora aqui.</li>}
+        </ul>
       )}
-      {casa && <EstouAqui comodo={escolhido} gente={escolhido ? em(escolhido) : []} />}
     </>
   )
 }
 
-/** Área de toque de um cômodo inteiro, também para o teclado. */
-function Toque({ comodo, escolhido, escala, aoTocar }: { comodo: Comodo; escolhido: boolean; escala: number; aoTocar: () => void }) {
-  const { x, y, l, a } = caixaDoComodo(comodo)
-  return (
-    <rect
-      className="toque"
-      x={x} y={y} width={l} height={a}
-      strokeWidth={3 / escala}
-      strokeDasharray={`${9 / escala} ${6 / escala}`}
-      role="button"
-      tabIndex={0}
-      aria-label={comodo.nome}
-      aria-pressed={escolhido}
-      onClick={aoTocar}
-      onKeyDown={(e: KeyboardEvent) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return
-        e.preventDefault()
-        aoTocar()
-      }}
-    />
-  )
+/** Conta em voz alta quem mudou de lugar. O desenho não diz nada a um leitor de tela. */
+function Novidades({ lista }: { lista: NaLista[] }) {
+  const [frase, setFrase] = useState('')
+  const antes = useRef<Map<MoradorId, string> | null>(null)
+  const chave = (q: NaLista) => `${q.retrato.situacao}|${q.retrato.comodoId}`
+  const agora = lista.map((q) => `${q.morador.id}=${chave(q)}`).join()
+  useEffect(() => {
+    const novos = antes.current ? lista.filter((q) => antes.current!.get(q.morador.id) !== chave(q)) : []
+    antes.current = new Map(lista.map((q) => [q.morador.id, chave(q)]))
+    if (novos.length) setFrase(novos.map((q) => `${q.morador.nome}: ${q.texto}`).join('. '))
+  }, [agora])
+  return <p className="so-leitor" role="status">{frase}</p>
 }
 
 const nomes = new Intl.ListFormat('pt-BR')
 
 /** Escolher é um toque; dizer aos outros é o segundo. Assim, olhar o mapa não move ninguém. */
-function EstouAqui({ comodo, gente }: { comodo?: Comodo; gente: NoLugar[] }) {
-  const { casa, invisivel } = useNuvem()
+function EstouAqui({ comodo, gente, semPorta }: { comodo?: Comodo; gente: NaLista[]; semPorta: boolean }) {
+  const nuvem = useNuvem()
+  const { casa, invisivel } = nuvem
   const { ocupado, erro, rodar } = usePedido()
-  const eu = gente.find((g) => g.pessoa.id === casa!.eu.id)
-  const outros = gente.filter((g) => g !== eu && g.atual).map((g) => g.pessoa.nome)
+  const eu = gente.find((g) => g.morador.id === casa!.eu.id)
+  const outros = gente.filter((g) => g !== eu && g.retrato.comodoAtual).map((g) => g.morador.nome)
+  const estou = eu?.retrato.comodoAtual
   return (
     <div className="estou-aqui">
       {comodo ? (
@@ -171,13 +295,16 @@ function EstouAqui({ comodo, gente }: { comodo?: Comodo; gente: NoLugar[] }) {
           <p>
             <strong>{comodo.nome}</strong>
             <span>
-              {eu?.atual ? (invisivel ? 'Você está aqui, e só você vê' : 'Você está aqui') : outros.length ? '' : 'Ninguém marcado agora'}
-              {outros.length > 0 && `${eu?.atual ? ', com ' : 'Aqui: '}${nomes.format(outros)}`}
+              {estou ? (invisivel ? 'Você está aqui, e só você vê' : 'Você está aqui') : outros.length ? '' : 'Ninguém marcado agora'}
+              {outros.length > 0 && `${estou ? ', com ' : 'Aqui: '}${nomes.format(outros)}`}
             </span>
           </p>
           <button type="button" className="etiqueta etiqueta--cheia" disabled={ocupado} onClick={() => rodar(() => estouNoComodo(casa!.id, comodo.id))}>
             {eu ? 'Ainda estou aqui' : 'Estou aqui'}
           </button>
+          {semPorta && podeDesenhar(nuvem) && (
+            <p className="estou-aqui__porta">Sem porta na planta, ninguém chega aqui caminhando. <Link to="/editor">Abrir uma</Link></p>
+          )}
         </>
       ) : (
         <p><span>Toque em um cômodo para dizer que você está nele.</span></p>
@@ -185,37 +312,5 @@ function EstouAqui({ comodo, gente }: { comodo?: Comodo; gente: NoLugar[] }) {
       <Erro>{erro}</Erro>
       <Esperando />
     </div>
-  )
-}
-
-/** As pegadas em fileiras no pé do cômodo, encolhendo para caberem todas. */
-function NoComodo({ comodo, gente, escala }: { comodo: Comodo; gente: NoLugar[]; escala: number }) {
-  if (!gente.length) return null
-  const { x, y, l, a } = caixaDoComodo(comodo)
-  const n = gente.length
-  let lado = Math.min(34 / escala, a * 0.42, l * 0.8)
-  while (Math.ceil(n / Math.max(1, Math.floor((l - 16) / lado))) * lado > a * 0.6) lado *= 0.9
-  const porLinha = Math.min(n, Math.max(1, Math.floor((l - 16) / lado)))
-  return (
-    <g>
-      {gente.map(({ pessoa: m, atual }, i) => {
-        const linha = Math.floor(i / porLinha)
-        const nesta = Math.min(porLinha, n - linha * porLinha)
-        const px = x + l / 2 + ((i % porLinha) - (nesta - 1) / 2) * lado
-        const py = y + a - 12 - lado * (linha + 0.5)
-        return (
-          <g key={m.id} className={atual ? 'presente' : 'presente presente--velho'}>
-            <circle
-              cx={px} cy={py} r={lado * 0.48}
-              fill="var(--papel-claro)"
-              stroke={`var(--tinta-${m.tinta})`}
-              strokeWidth={1.4 / escala}
-              strokeDasharray={atual ? undefined : `${4 / escala} ${3 / escala}`}
-            />
-            <Pegadas x={px} y={py} tamanho={lado * 0.68} estilo={m.pegada} tinta={m.tinta} />
-          </g>
-        )
-      })}
-    </g>
   )
 }

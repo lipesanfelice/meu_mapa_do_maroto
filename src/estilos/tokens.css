@@ -38,3 +38,18 @@
     --respiro: 44px;
   }
 }
+
+/* Mais contraste: todas as tintas com pelo menos 7:1 sobre o papel. */
+:root[data-contraste='forte'] {
+  --papel-claro: #fdf6e3;
+  --papel: #f7ecd0;
+  --papel-escuro: #ecdcb4;
+  --tinta: #1a0e05;
+  --tinta-diluida: #3a2411;
+  --tinta-sepia: #55310f;
+  --tinta-lacre: #7d1f0e;
+  --tinta-azinhavre: #1d4539;
+  --tinta-anil: #1f3557;
+  --tinta-ocre: #5c3b00;
+  --tinta-amora: #551d40;
+}

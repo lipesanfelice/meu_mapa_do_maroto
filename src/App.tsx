@@ -3,6 +3,7 @@ import { Navigate, createHashRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { Abertura, type Fase } from './abertura/Abertura'
 import { ContextoDaAbertura } from './abertura/contexto'
+import { ajustes } from './ajustes/ajustes'
 import { Pergaminho } from './desenho/Pergaminho'
 import { Casca } from './telas/Casca'
 import { Convite } from './telas/Convite'
@@ -52,7 +53,7 @@ function jaRevelado() {
   }
 }
 
-const semMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const semMovimento = () => ajustes.ler().parado
 
 export function App() {
   const [fase, setFase] = useState<Fase>(() => (jaRevelado() ? 'revelado' : 'branco'))

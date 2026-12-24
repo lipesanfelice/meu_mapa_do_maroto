@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { FolhaDeAjustes } from '../ajustes/FolhaDeAjustes'
+import { abrirAjustes, useAjustesAbertos } from '../ajustes/ajustes'
 import { BordaDoMapa } from '../desenho/BordaDoMapa'
 import { IconeCasa, IconeMapa, IconeMoradores, IconePena } from '../desenho/icones'
 import { destinoGuardado, useNuvem } from '../nuvem/nuvem'
@@ -21,6 +23,7 @@ export function Casca() {
   const navegar = useNavigate()
   const { conta, trocandoSenha } = useNuvem()
   const entrou = typeof conta !== 'string'
+  const ajustesAbertos = useAjustesAbertos()
 
   // Os links do e-mail voltam para o início: leva a pessoa ao que ela veio fazer.
   useEffect(() => {
@@ -34,6 +37,7 @@ export function Casca() {
     document.title = !nome || pathname === '/' ? 'Mapa da Casa' : `${nome} · Mapa da Casa`
     if (anterior.current === pathname) return
     anterior.current = pathname
+    abrirAjustes(false)
     // Quem usa leitor de tela ou teclado cai no começo da tela nova.
     conteudo.current?.focus()
   }, [pathname])
@@ -55,6 +59,7 @@ export function Casca() {
       <main className="conteudo" key={pathname} ref={conteudo} tabIndex={-1}>
         <Outlet />
       </main>
+      {ajustesAbertos && <FolhaDeAjustes />}
       <Recados />
     </div>
   )

@@ -3,6 +3,7 @@ import { MEIA_PAREDE, limitar, paredesDe, type Caixa, type Parede } from '../cas
 import { andarVizinho, caixaDaEscada, caixaDoComodo, caixaDoMovel, comodosDo, escadasDo } from '../casa/operacoes'
 import { arco, linha, sorteio } from '../desenho/traco'
 import type { AndarId, Comodo, DadosDaCasa, Porta } from '../tipos'
+import { nomeNoComodo } from './nome'
 import { DesenhoDaEscada, DesenhoDoMovel } from './DesenhoDoMovel'
 
 /** Semente fixa a partir de um id: o traço de cada coisa não muda entre um desenho e outro. */
@@ -162,50 +163,18 @@ const Folha = memo(function Folha({ porta, fio }: { porta: Porta; fio: number })
   )
 })
 
-/** Procura no cômodo um lugar para o nome que atrapalhe menos os móveis. */
-function lugarDoNome(sala: Caixa, obstaculos: Caixa[], pegadas: Caixa, l: number, a: number) {
-  const perto = obstaculos.filter((o) => o.x < sala.x + sala.l && o.x + o.l > sala.x && o.y < sala.y + sala.a && o.y + o.a > sala.y)
-  const meio = { x: sala.x + sala.l / 2, y: sala.y + sala.a / 2 }
-  let melhor = meio
-  if (!perto.length) return melhor
-  // Cobrir um móvel atrapalha sempre; cobrir o lugar das pegadas, só com gente no cômodo.
-  const pesos: [Caixa, number][] = [...perto.map((o): [Caixa, number] => [o, 1]), [pegadas, 0.3]]
-  let menor = Infinity
-  const folgaX = Math.max(0, sala.l / 2 - l / 2 - 14)
-  const folgaY = Math.max(0, sala.a / 2 - a / 2 - 14)
-  for (let i = -4; i <= 4; i++) {
-    for (let j = -6; j <= 6; j++) {
-      const p = { x: meio.x + (folgaX * i) / 4, y: meio.y + (folgaY * j) / 6 }
-      let custo = Math.hypot(p.x - meio.x, p.y - meio.y) * 0.25
-      for (const [o, peso] of pesos) {
-        const emX = Math.min(o.x + o.l, p.x + l / 2) - Math.max(o.x, p.x - l / 2)
-        const emY = Math.min(o.y + o.a, p.y + a / 2) - Math.max(o.y, p.y - a / 2)
-        if (emX > 0 && emY > 0) custo += (peso * emX * emY) / 8
-      }
-      if (custo < menor) {
-        menor = custo
-        melhor = p
-      }
-    }
-  }
-  return melhor
-}
-
-/** Largura média de uma letra na IM Fell itálica, em relação ao corpo. */
-const LETRA = 0.5
-
 function Nome({ comodo, escala, obstaculos }: { comodo: Comodo; escala: number; obstaculos: Caixa[] }) {
-  const sala = caixaDoComodo(comodo)
-  const cabeEm = (sala.l - 24) / (comodo.nome.length * LETRA)
-  const tamanho = Math.min(cabeEm, sala.a * 0.4, Math.max(36, 15 / escala))
-  // No pé do cômodo ficam as pegadas de quem está nele; o nome deixa esse lugar livre.
-  const pe = Math.min(34 / escala, sala.a * 0.42, sala.l * 0.8)
-  const pegadas = { x: sala.x + (sala.l - pe) / 2, y: sala.y + sala.a - 12 - pe, l: pe, a: pe }
-  const { x, y } = lugarDoNome(sala, obstaculos, pegadas, comodo.nome.length * LETRA * tamanho + 12, tamanho)
+  const { tamanho, caixa } = nomeNoComodo(comodo, escala, obstaculos)
   // De muito longe a letra viraria um borrão.
   if (tamanho * escala < 7) return null
   return (
-    <text className="letra planta__nome" x={x} y={y + tamanho * 0.3} fontSize={tamanho} strokeWidth={tamanho * 0.22}>
+    <text
+      className="letra planta__nome"
+      x={caixa.x + caixa.l / 2}
+      y={caixa.y + tamanho * 0.8}
+      fontSize={tamanho}
+      strokeWidth={tamanho * 0.22}
+    >
       {comodo.nome}
     </text>
   )

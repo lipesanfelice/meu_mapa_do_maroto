@@ -7,6 +7,7 @@ import './estilos/base.css'
 import './estilos/telas.css'
 import './estilos/editor.css'
 import './estilos/moradores.css'
+import './estilos/mapa.css'
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>

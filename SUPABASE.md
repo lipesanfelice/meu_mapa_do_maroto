@@ -84,11 +84,8 @@ Nunca a ponha no `.env.local`, no código ou em uma conversa.
 ## 7. Pôr no ar
 
 Um convite com `localhost` só abre no seu computador. Para os moradores
-usarem, o app precisa de um endereço na internet, com **https**: sem ele, o
-navegador não oferece a localização nem abre o app sem internet. Em Vercel, Netlify ou
-Cloudflare Pages: ligue o repositório, use `npm run build` como comando e `dist`
-como pasta, e cadastre as duas variáveis do passo 5. Depois, volte ao passo 4 com
-o endereço novo.
+usarem, o app precisa de um endereço na internet, com **https**. O passo a passo está
+em [PUBLICAR.md](PUBLICAR.md).
 
 ## 8. Imprimir as etiquetas
 

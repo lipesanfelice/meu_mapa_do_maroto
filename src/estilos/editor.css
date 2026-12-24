@@ -339,11 +339,8 @@
   100% { clip-path: inset(-10px); opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dica__comodo,
-  .dica__dedo {
-    animation: none !important;
-  }
+[data-movimento='parado'] :is(.dica__comodo, .dica__dedo) {
+  animation: none !important;
 }
 
 /* ---- Gavetas ---- */

@@ -81,10 +81,10 @@ export function Pergaminho() {
                 <path key={d} d={d} className="nodoa" />
               ))}
               {papel.dobrasEmPe.map((x) => (
-                <rect key={x} x={l * x - 11} width={22} height={a} fill="url(#dobra-em-pe)" />
+                <rect key={x} className="dobra" x={l * x - 11} width={22} height={a} fill="url(#dobra-em-pe)" />
               ))}
               {papel.dobrasDeitadas.map((y) => (
-                <rect key={y} y={a * y - 11} width={l} height={22} fill="url(#dobra-deitada)" />
+                <rect key={y} className="dobra" y={a * y - 11} width={l} height={22} fill="url(#dobra-deitada)" />
               ))}
               {/* Traços largos e fracos somados: sombra de borda sem usar blur. */}
               {QUEIMADO.map(([espessura, forca]) => (

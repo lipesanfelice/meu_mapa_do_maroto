@@ -44,6 +44,9 @@ self.addEventListener('fetch', (e) => {
         async () => (await caches.match(PAGINA, { ignoreVary: true })) ?? Response.error(),
       ),
     )
+  } else if (!request.url.includes('/assets/')) {
+    // Ícones e manifesto não têm a versão no nome: a rede vale mais.
+    e.respondWith(fetch(request).catch(async () => (await caches.match(request, { ignoreVary: true })) ?? Response.error()))
   } else {
     // O conteúdo é o mesmo para todos: um "Vary: Origin" do servidor não pode impedir o encontro.
     e.respondWith(caches.match(request, { ignoreVary: true }).then((r) => r ?? fetch(request)))

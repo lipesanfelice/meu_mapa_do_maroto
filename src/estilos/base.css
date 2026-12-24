@@ -268,15 +268,19 @@ main:focus {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    transition-duration: 0.01ms !important;
-  }
-  .camada {
-    animation: surgir 0.5s !important;
-  }
+/* Quem escolhe é src/ajustes: o que o aparelho pede ou o que a pessoa marcou. */
+[data-movimento='parado'] *,
+[data-movimento='parado'] *::before,
+[data-movimento='parado'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+}
+
+[data-movimento='parado'] .camada {
+  animation: surgir 0.5s !important;
+}
+
+[data-contraste='forte'] :is(.pergaminho__fibra, .nodoa, .dobra, .dobras) {
+  display: none;
 }

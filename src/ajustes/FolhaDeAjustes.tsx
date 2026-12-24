@@ -1,0 +1,75 @@
+import type { ReactNode } from 'react'
+import { Gaveta } from '../editor/Gaveta'
+import { provar } from '../som/sons'
+import { abrirAjustes, ajustar, useAjustes } from './ajustes'
+import { instalar, useInstalacao } from './instalar'
+
+export function FolhaDeAjustes() {
+  const { parado, contraste, sons } = useAjustes()
+  return (
+    <div className="ajustes">
+      <Gaveta titulo="Ajustes" aoFechar={() => abrirAjustes(false)}>
+        <div>
+          <Chave nome="Reduzir animações" ligada={parado} aoMudar={(sim) => ajustar({ parado: sim })}>
+            Ninguém caminha: as pessoas só aparecem no lugar novo.
+          </Chave>
+          <Chave nome="Mais contraste" ligada={contraste} aoMudar={(sim) => ajustar({ contraste: sim })}>
+            Papel liso e claro, com tinta mais escura.
+          </Chave>
+          <Chave
+            nome="Sons"
+            ligada={sons}
+            aoMudar={(sim) => {
+              ajustar({ sons: sim })
+              if (sim) void provar()
+            }}
+          >
+            Passos, papel e pingos de tinta.
+          </Chave>
+          <p><small>Valem só neste aparelho.</small></p>
+        </div>
+        <Instalar />
+      </Gaveta>
+    </div>
+  )
+}
+
+function Chave({ nome, ligada, aoMudar, children }: { nome: string; ligada: boolean; aoMudar: (sim: boolean) => void; children: ReactNode }) {
+  return (
+    <label className="chave">
+      <input type="checkbox" role="switch" checked={ligada} onChange={(e) => aoMudar(e.target.checked)} />
+      <span>
+        <strong>{nome}</strong>
+        <small>{children}</small>
+      </span>
+    </label>
+  )
+}
+
+function Instalar() {
+  const situacao = useInstalacao()
+  return (
+    <section className="instalar">
+      <h3>Instalar no aparelho</h3>
+      {situacao === 'instalado' && <p>O mapa já está instalado aqui.</p>}
+      {situacao === 'pronto' && (
+        <>
+          <p>Ele abre em janela própria, com ícone na tela inicial.</p>
+          <button type="button" className="etiqueta etiqueta--cheia" onClick={() => void instalar()}>Instalar</button>
+        </>
+      )}
+      {situacao === 'iphone' && (
+        <p>
+          No Safari, toque em <strong>Compartilhar</strong> e em <strong>Adicionar à Tela de Início</strong>. Na primeira vez, o app
+          instalado pode pedir para entrar na conta de novo.
+        </p>
+      )}
+      {situacao === 'menu' && (
+        <p>
+          Abra o menu do navegador e procure <strong>Instalar</strong> ou <strong>Adicionar à tela inicial</strong>. Se não houver, este
+          navegador não instala apps.
+        </p>
+      )}
+    </section>
+  )
+}

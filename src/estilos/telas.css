@@ -201,28 +201,6 @@
   max-width: 760px;
 }
 
-/* Com a casa desenhada, a planta fica com todo o espaço. */
-.mapa.mapa--com-casa {
-  display: flex;
-  height: 100%;
-  gap: 12px;
-}
-
-.mapa__planta {
-  flex: 1;
-  width: 100%;
-  min-height: 200px;
-}
-
-.mapa__andares {
-  justify-content: center;
-}
-
-.mapa__andares [aria-pressed='true'] {
-  background: var(--tinta);
-  color: var(--papel-claro);
-}
-
 /* No celular o desenho avança sobre o respiro da tela para ficar maior. */
 @media (max-width: 599px) {
   .ilustracao {

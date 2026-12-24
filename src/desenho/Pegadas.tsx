@@ -82,6 +82,25 @@ export function Pegadas({ estilo, tinta, x = 0, y = 0, tamanho }: Props) {
   )
 }
 
+interface PropsDaPegada extends Omit<Props, 'tamanho'> {
+  /** 1 é o pé direito; -1, o esquerdo. */
+  pe: 1 | -1
+  angulo: number
+  /** Altura da pegada. */
+  altura: number
+}
+
+/** Uma pegada só, no chão: é assim que a pessoa caminha. */
+export function UmaPegada({ estilo, tinta, x = 0, y = 0, pe, angulo, altura }: PropsDaPegada) {
+  const cor = `var(--tinta-${tinta})`
+  const k = altura / 26
+  return (
+    <g className="pegadas" transform={`translate(${x} ${y}) rotate(${angulo + pe * 5}) scale(${pe * k} ${k})`} fill={cor} stroke={cor}>
+      {PE[estilo]}
+    </g>
+  )
+}
+
 export function MarcaDaPessoa({ estilo, tinta }: Pick<Props, 'estilo' | 'tinta'>) {
   return (
     <svg className="marca" viewBox="-17 -17 34 34" aria-hidden="true">

@@ -28,6 +28,7 @@ import {
 import type { AndarId, ComodoId, DadosDaCasa, Ponto } from '../tipos'
 import { PlantaDoAndar } from '../planta/PlantaDoAndar'
 import { alcaEm, alcasDe, alvoEm, type Alca, type Selecao } from './alvo'
+import { ligarRoda, naFolha } from './roda'
 import { ancorar, paraPlanta, paraTela, type Vista } from './vista'
 
 /** Um pedaço de papel com desenho em andamento: ainda não vale, só aparece. */
@@ -89,37 +90,14 @@ export function Prancheta(props: Props) {
   useEffect(() => {
     const el = svg.current
     if (!el) return
-    const aoRodar = (e: WheelEvent) => {
-      e.preventDefault()
-      const { vista, aoVer } = atual.current
-      if (!vista) return
-      const c = el.getBoundingClientRect()
-      const px = { x: e.clientX - c.left, y: e.clientY - c.top }
-      // Mouse e pinça do touchpad aproximam; dois dedos no touchpad deslizam.
-      const touchpad = !e.ctrlKey && e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40)
-      if (touchpad) {
-        aoVer({ ...vista, x: vista.x + e.deltaX / vista.escala, y: vista.y + e.deltaY / vista.escala })
-      } else {
-        const delta = limitar(e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY, -120, 120)
-        aoVer(ancorar(paraPlanta(vista, px), px, vista.escala * Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0022))))
-      }
-    }
+    const soltarRoda = ligarRoda(el, () => atual.current)
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.code === 'Space') espaco.current = e.type === 'keydown'
     }
-    // touch-action: none não basta. Um dedo solto em movimento ainda conta como
-    // arremesso de rolagem no Chrome, que engole o toque seguinte em um botão;
-    // e no Safari a pinça tenta ampliar a página. Os eventos de ponteiro seguem vindo.
-    const segurar = (e: Event) => e.preventDefault()
-    el.addEventListener('wheel', aoRodar, { passive: false })
-    el.addEventListener('gesturestart', segurar)
-    el.addEventListener('touchstart', segurar, { passive: false })
     window.addEventListener('keydown', aoTeclar)
     window.addEventListener('keyup', aoTeclar)
     return () => {
-      el.removeEventListener('wheel', aoRodar)
-      el.removeEventListener('gesturestart', segurar)
-      el.removeEventListener('touchstart', segurar)
+      soltarRoda()
       window.removeEventListener('keydown', aoTeclar)
       window.removeEventListener('keyup', aoTeclar)
     }
@@ -130,10 +108,7 @@ export function Prancheta(props: Props) {
     props.aoRascunhar(r)
   }
 
-  const naTela = (e: PointerEvent): Ponto => {
-    const c = svg.current!.getBoundingClientRect()
-    return { x: e.clientX - c.left, y: e.clientY - c.top }
-  }
+  const naTela = (e: PointerEvent): Ponto => naFolha(svg.current!, e)
 
   /** Linhas das paredes por perto, em que o traço gruda. */
   const linhas = (menos?: ComodoId) => {

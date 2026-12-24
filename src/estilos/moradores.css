@@ -291,34 +291,6 @@
   display: block;
 }
 
-/* ---- Mapa: quem está onde ---- */
-
-.quem {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-}
-
-.quem li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.quem .marca {
-  width: 34px;
-  height: 34px;
-}
-
-.quem span {
-  display: grid;
-  line-height: 1.15;
-}
-
-.presente {
-  animation: surgir 0.4s ease-out;
-}
-
 /* ---- Recados e espera ---- */
 
 .recado {
@@ -362,73 +334,7 @@
   }
 }
 
-/* Largo, ou celular deitado: os nomes ao lado, e a planta com a altura toda. */
-@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
-  .mapa.mapa--com-casa {
-    display: grid;
-    grid-template: auto auto minmax(0, 1fr) / minmax(180px, 0.3fr) minmax(0, 1fr);
-    grid-template-areas: 'titulo planta' 'andares planta' 'aqui planta';
-    align-content: stretch;
-    gap: 14px 24px;
-  }
-
-  .mapa--com-casa .mapa__planta {
-    grid-area: planta;
-    height: 100%;
-    min-height: 0;
-  }
-
-  .mapa--com-casa .mapa__andares {
-    grid-area: andares;
-    justify-content: flex-start;
-  }
-
-  .mapa--com-casa .estou-aqui {
-    grid-area: aqui;
-    align-self: end;
-  }
-}
-
 /* ---- Presença ---- */
-
-.presente--velho {
-  opacity: 0.5;
-}
-
-.toque {
-  fill: transparent;
-  stroke: none;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.toque:focus {
-  outline: none;
-}
-
-.toque[aria-pressed='true'],
-.toque:focus-visible {
-  stroke: var(--tinta-lacre);
-}
-
-.estou-aqui {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  min-height: 60px;
-}
-
-.estou-aqui > p:first-child {
-  display: grid;
-  flex: 1;
-  min-width: 130px;
-  line-height: 1.25;
-}
-
-.estou-aqui strong {
-  font: 400 1.35rem/1.15 var(--letra-titulo);
-}
 
 .etiqueta--cheia,
 .etiqueta--cheia:hover,
@@ -443,16 +349,7 @@
   }
 }
 
-.estou-aqui .esperando,
-.estou-aqui .erro {
-  flex-basis: 100%;
-}
-
 .esperando {
-  color: var(--tinta-lacre);
-}
-
-.sem-noticias {
   color: var(--tinta-lacre);
 }
 
