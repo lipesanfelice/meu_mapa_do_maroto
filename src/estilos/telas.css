@@ -174,28 +174,6 @@
   margin-top: 4px;
 }
 
-/* ---- Editor ---- */
-
-.editor {
-  display: grid;
-  grid-template-rows: auto minmax(260px, 1fr);
-  gap: 20px;
-}
-
-.prancheta {
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  /* Papel quadriculado a pena; a cada cinco linhas, uma mais forte. */
-  --linha: rgb(90 52 18 / 0.13);
-  --linha-forte: rgb(90 52 18 / 0.24);
-  background:
-    linear-gradient(var(--linha-forte) 1px, transparent 1px) 7px 7px / 120px 120px,
-    linear-gradient(90deg, var(--linha-forte) 1px, transparent 1px) 7px 7px / 120px 120px,
-    linear-gradient(var(--linha) 1px, transparent 1px) 7px 7px / 24px 24px,
-    linear-gradient(90deg, var(--linha) 1px, transparent 1px) 7px 7px / 24px 24px;
-}
-
 /* ---- Moradores ---- */
 
 .moradores,
@@ -233,6 +211,28 @@
   align-self: center;
   flex: none;
   max-width: 760px;
+}
+
+/* Com a casa desenhada, a planta fica com todo o espaço. */
+.mapa.mapa--com-casa {
+  display: flex;
+  height: 100%;
+  gap: 12px;
+}
+
+.mapa__planta {
+  flex: 1;
+  width: 100%;
+  min-height: 200px;
+}
+
+.mapa__andares {
+  justify-content: center;
+}
+
+.mapa__andares [aria-pressed='true'] {
+  background: var(--tinta);
+  color: var(--papel-claro);
 }
 
 /* No celular o desenho avança sobre o respiro da tela para ficar maior. */

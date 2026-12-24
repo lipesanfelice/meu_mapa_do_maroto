@@ -1,0 +1,630 @@
+/* ---- Editor: a folha ocupa tudo; ferramentas embaixo (em pé) ou ao lado ---- */
+
+.conteudo:has(.editor) {
+  overflow: hidden;
+  mask-image: none;
+}
+
+.editor {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 8px 2px;
+}
+
+.prancheta {
+  position: relative;
+  order: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.prancheta > .moldura {
+  z-index: 1;
+}
+
+.prancheta__papel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+.prancheta__papel--portas {
+  cursor: copy;
+}
+
+.prancheta__papel:focus-visible {
+  outline-offset: -5px;
+}
+
+.quadriculado path {
+  stroke: var(--queimado);
+  stroke-opacity: 0.2;
+}
+
+/* ---- Planta ---- */
+
+.planta {
+  color: var(--tinta);
+}
+
+.planta__de-baixo {
+  stroke: var(--tinta-anil);
+  opacity: 0.5;
+}
+
+.planta__nome {
+  text-anchor: middle;
+  stroke: var(--papel-claro);
+  stroke-opacity: 0.8;
+  paint-order: stroke;
+}
+
+.marca {
+  stroke: var(--tinta-lacre);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+}
+
+.alca {
+  fill: var(--papel-claro);
+  stroke: var(--tinta-lacre);
+  stroke-width: 2.6;
+}
+
+.cota {
+  fill: var(--tinta-lacre);
+  stroke: var(--papel-claro);
+  stroke-width: 4;
+  paint-order: stroke;
+  text-anchor: middle;
+  font: 700 1rem var(--letra-texto);
+}
+
+/* ---- Ferramentas ---- */
+
+.ferramentas {
+  order: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ferramenta {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 62px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: 700 1rem/1.15 var(--letra-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ferramenta .icone {
+  width: 28px;
+  height: 28px;
+}
+
+.ferramenta[aria-pressed='true'] > :not(.moldura) {
+  color: var(--papel-claro);
+}
+
+.ferramenta:focus-visible,
+.acao:focus-visible,
+.redondo:focus-visible,
+.cartao:focus-visible,
+.andar:focus-visible,
+.etiqueta:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---- O que flutua sobre a folha ---- */
+
+.flutua {
+  position: absolute;
+  z-index: 2;
+}
+
+.flutua--cima {
+  inset: 8px 8px auto;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 6px;
+  /* O vão entre os botões continua sendo papel. */
+  pointer-events: none;
+}
+
+.flutua--cima button {
+  pointer-events: auto;
+}
+
+.flutua__grupo {
+  display: flex;
+  gap: 4px;
+}
+
+.flutua--zoom {
+  display: none;
+  right: 8px;
+  bottom: 12px;
+  gap: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .flutua--zoom {
+    display: grid;
+  }
+}
+
+.redondo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1.5px solid var(--tinta);
+  /* Cantos desiguais: um quadrado feito à mão. */
+  border-radius: 46% 52% 48% 55% / 52% 47% 54% 48%;
+  background: var(--papel-claro);
+  color: var(--tinta);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.redondo:disabled {
+  border-color: rgb(47 28 14 / 0.35);
+  color: rgb(47 28 14 / 0.4);
+  cursor: default;
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 16px 6px;
+  border: 0;
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font: 400 1.3rem/1.1 var(--letra-titulo);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ficha__seta {
+  flex: none;
+  width: 12px;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.ficha__nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ficha__nome small {
+  display: block;
+  color: var(--tinta-diluida);
+  font: 500 0.9rem/1.1 var(--letra-texto);
+}
+
+.falhou {
+  position: absolute;
+  z-index: 2;
+  top: 62px;
+  left: 8px;
+  padding: 2px 8px;
+  background: var(--papel-claro);
+  color: var(--tinta-lacre);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.rodape {
+  position: absolute;
+  z-index: 2;
+  inset: auto 8px 8px;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.tira {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  max-width: 460px;
+  min-height: 62px;
+  padding: 3px 6px 3px 16px;
+  background: var(--papel-claro);
+  pointer-events: auto;
+  animation: surgir 0.18s ease-out;
+}
+
+.tira__texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.tira__texto strong {
+  font: 400 1.25rem/1.15 var(--letra-titulo);
+  overflow-wrap: anywhere;
+}
+
+.tira__texto span {
+  font-size: 1rem;
+}
+
+.acao {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: none;
+  min-width: 58px;
+  min-height: 56px;
+  padding: 2px 5px;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: 700 0.95rem/1.15 var(--letra-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* ---- Dica da folha vazia ---- */
+
+.dica {
+  position: absolute;
+  inset: 90px 20px 20px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.dica svg {
+  width: min(210px, 60%);
+  overflow: visible;
+}
+
+.dica p {
+  font-size: 1.2rem;
+}
+
+.dica__comodo {
+  stroke: var(--tinta);
+  stroke-width: 4;
+  animation: dica-riscar 3.6s ease-in-out infinite both;
+}
+
+.dica__dedo {
+  fill: var(--tinta-lacre);
+  fill-opacity: 0.3;
+  transform: translate(158px, 98px);
+  animation: dica-arrastar 3.6s ease-in-out infinite both;
+}
+
+@keyframes dica-arrastar {
+  0%, 12% { transform: translate(22px, 20px); }
+  62%, 100% { transform: translate(158px, 98px); }
+}
+
+@keyframes dica-riscar {
+  0%, 12% { clip-path: inset(0 100% 100% 0); opacity: 1; }
+  62%, 90% { clip-path: inset(-10px); opacity: 1; }
+  100% { clip-path: inset(-10px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dica__comodo,
+  .dica__dedo {
+    animation: none !important;
+  }
+}
+
+/* ---- Gavetas ---- */
+
+.gaveta {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: calc(100% - 64px);
+  padding: 12px 14px 14px;
+  background: var(--papel-claro);
+  animation: subir 0.22s ease-out;
+}
+
+.gaveta:focus {
+  outline: none;
+}
+
+@keyframes subir {
+  from { transform: translateY(24px); opacity: 0; }
+}
+
+.gaveta__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gaveta__topo h2 {
+  font-size: 1.5rem;
+}
+
+.gaveta__miolo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 6px 2px 2px;
+}
+
+.modelos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.moveis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+}
+
+.cartao {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: 88px;
+  padding: 6px 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: 500 1rem/1.2 var(--letra-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cartao svg {
+  width: 100%;
+  max-width: 116px;
+}
+
+.moveis .cartao svg {
+  max-width: 66px;
+}
+
+.cartao strong {
+  font: 400 1.25rem/1.2 var(--letra-titulo);
+}
+
+@media (hover: hover) {
+  .cartao:hover,
+  .etiqueta:hover,
+  .andar:hover,
+  .acao:hover {
+    background: rgb(90 52 18 / 0.12);
+  }
+}
+
+.cartao:active,
+.etiqueta:active,
+.andar:active,
+.acao:active {
+  background: rgb(90 52 18 / 0.2);
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.etiqueta,
+.andar {
+  min-height: 48px;
+  padding: 6px 13px 8px;
+  border: 1.5px solid var(--tinta);
+  border-radius: 9px 4px 11px 5px / 5px 10px 4px 9px;
+  background: none;
+  color: var(--tinta);
+  font: 500 1.1rem/1.2 var(--letra-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.andares {
+  display: grid;
+  gap: 6px;
+}
+
+.andar {
+  text-align: start;
+}
+
+.andar[aria-current] {
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.andar--novo {
+  border-style: dashed;
+}
+
+.campo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.campo__linha {
+  display: flex;
+  gap: 10px;
+}
+
+.campo input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 50px;
+  padding: 4px 10px;
+  border: 0;
+  border-bottom: 2px solid var(--tinta);
+  border-radius: 0;
+  background: rgb(255 250 235 / 0.6);
+  color: var(--tinta);
+  font: 500 1.15rem var(--letra-texto);
+}
+
+.campo .botao {
+  flex: none;
+  min-height: 50px;
+  padding: 4px 18px 6px;
+  font-size: 1.2rem;
+}
+
+.botao:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ligacao--perigo {
+  justify-self: start;
+  color: var(--tinta-lacre);
+  text-align: start;
+}
+
+@media (max-width: 359px) {
+  .ferramentas {
+    gap: 5px;
+  }
+
+  .ferramenta {
+    font-size: 0.875rem;
+  }
+
+  .redondo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ficha {
+    gap: 6px;
+    padding-inline: 11px;
+    font-size: 1.15rem;
+  }
+}
+
+/* ---- Tela larga ou celular deitado: ferramentas à esquerda ---- */
+
+@media (min-width: 700px) {
+  .editor {
+    grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px;
+  }
+
+  .ferramentas {
+    order: 0;
+    grid-template-columns: 104px;
+    grid-auto-rows: min-content;
+    align-content: center;
+    gap: 12px;
+  }
+
+  .ferramenta {
+    min-height: 84px;
+  }
+
+  .ferramenta .icone {
+    width: 34px;
+    height: 34px;
+  }
+
+  .gaveta {
+    inset: auto auto 0 0;
+    width: min(400px, 100%);
+    max-height: calc(100% - 70px);
+  }
+}
+
+@media (min-width: 700px) and (max-height: 500px) {
+  .editor {
+    gap: 8px;
+    padding: 6px;
+  }
+
+  .ferramentas {
+    grid-template-columns: 84px;
+    grid-auto-rows: minmax(0, 1fr);
+    align-content: stretch;
+    gap: 6px;
+  }
+
+  .ferramenta {
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  .ferramenta .icone {
+    width: 22px;
+    height: 22px;
+  }
+
+  .gaveta {
+    top: 0;
+    max-height: none;
+  }
+
+  /* Sem altura para um rodapé: as ações vão entre o andar e o desfazer. */
+  .rodape {
+    inset: 8px 172px auto 150px;
+  }
+
+  .tira {
+    min-height: 50px;
+  }
+
+  .acao {
+    min-height: 48px;
+  }
+
+  .dica {
+    inset: 50px 20px 10px;
+  }
+
+  .dica svg {
+    width: 110px;
+  }
+}

@@ -16,6 +16,8 @@ export type CasaId = Id<'casa'>
 export type AndarId = Id<'andar'>
 export type ComodoId = Id<'comodo'>
 export type PortaId = Id<'porta'>
+export type MovelId = Id<'movel'>
+export type EscadaId = Id<'escada'>
 export type MoradorId = Id<'morador'>
 
 /** Ex.: "2026-01-31T18:30:00.000Z" */
@@ -48,7 +50,6 @@ export const TIPOS_DE_COMODO = [
   'quarto',
   'banheiro',
   'corredor',
-  'escada',
   'escritorio',
   'lavanderia',
   'garagem',
@@ -73,7 +74,7 @@ export const LADO_DE_FORA = 'fora'
 export interface Porta {
   id: PortaId
   andarId: AndarId
-  /** Os dois lados da porta. O primeiro é sempre um cômodo. */
+  /** Os dois lados da porta. O primeiro é o dono: a porta anda junto com ele. */
   liga: [ComodoId, ComodoId | typeof LADO_DE_FORA]
   /** Meio do vão, sobre a parede. */
   centro: Ponto
@@ -82,6 +83,51 @@ export interface Porta {
   largura: number
   /** "passagem" é um vão aberto, sem folha. */
   tipo: 'porta' | 'passagem'
+  /** Para que lado e em qual dobradiça a folha abre: quatro combinações. */
+  abertura: 0 | 1 | 2 | 3
+}
+
+/** Rotação em graus, no sentido horário. */
+export type Giro = 0 | 90 | 180 | 270
+
+export const TIPOS_DE_MOVEL = [
+  'cama_casal',
+  'cama_solteiro',
+  'guarda_roupa',
+  'sofa',
+  'poltrona',
+  'estante',
+  'mesa',
+  'mesa_centro',
+  'escrivaninha',
+  'fogao',
+  'geladeira',
+  'pia_cozinha',
+  'lavatorio',
+  'vaso',
+  'chuveiro',
+] as const
+
+export type TipoDeMovel = (typeof TIPOS_DE_MOVEL)[number]
+
+/** O tamanho de cada tipo está em src/casa/catalogo.ts. */
+export interface Movel {
+  id: MovelId
+  andarId: AndarId
+  tipo: TipoDeMovel
+  centro: Ponto
+  /** Com 0, as costas do móvel ficam para cima. */
+  giro: Giro
+}
+
+/** Um lance de escada, do andar em que está até o andar logo acima. */
+export interface Escada {
+  id: EscadaId
+  /** O andar de baixo. No de cima, ela aparece no mesmo lugar. */
+  andarId: AndarId
+  centro: Ponto
+  /** Com 0, sobe para o alto da planta. */
+  giro: Giro
 }
 
 /** Cores de tinta que identificam cada morador. Os valores estão em tokens.css. */
@@ -121,6 +167,8 @@ export interface DadosDaCasa {
   andares: Andar[]
   comodos: Comodo[]
   portas: Porta[]
+  escadas: Escada[]
+  moveis: Movel[]
   moradores: Morador[]
   presencas: Presenca[]
 }

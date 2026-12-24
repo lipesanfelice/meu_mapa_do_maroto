@@ -5,6 +5,7 @@ import './estilos/fontes.css'
 import './estilos/tokens.css'
 import './estilos/base.css'
 import './estilos/telas.css'
+import './estilos/editor.css'
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>

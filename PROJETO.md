@@ -9,7 +9,7 @@ antes de começar uma etapa e atualize ao terminar.
 ```bash
 npm install
 npm run dev      # desenvolvimento
-npm test         # testes da geometria do traço e da tinta
+npm test         # testes do traço, da tinta, da planta e do salvamento
 npm run build    # confere os tipos e gera dist/
 ```
 
@@ -19,9 +19,10 @@ npm run build    # confere os tipos e gera dist/
 | --- | --- |
 | Sistema visual, abertura, navegação | pronto |
 | Início | pronto (capa) |
-| Editor, Moradores, Mapa | telas vazias, sem ferramentas |
-| Tipos de dados | definidos, ainda sem uso nas telas |
-| Guardar dados | não existe |
+| Editor | pronto |
+| Mapa | mostra a planta, só para ver; sem zoom e sem moradores |
+| Moradores | tela vazia, sem ferramentas |
+| Guardar dados | neste aparelho (`localStorage`) |
 | Login e localização | fora de propósito, ficam para depois |
 
 ## Regras que valem sempre
@@ -55,9 +56,12 @@ src/
   App.tsx        rotas e fases da abertura
   tipos/         modelo de dados
   desenho/       sistema visual: traço, molduras, papel, ícones, ilustrações
+  casa/          geometria, operações, catálogo de móveis e modelos, loja
+  planta/        desenha um andar a tinta (usado no Editor e no Mapa)
+  editor/        gestos, vista (zoom), alvos de toque e gavetas
   abertura/      cálculo da tinta (tinta.ts) e animação (Abertura.tsx)
   telas/         Casca (borda e navegação) e as quatro telas
-  estilos/       tokens.css, base.css, telas.css, fontes.css
+  estilos/       tokens.css, base.css, telas.css, editor.css, fontes.css
 ```
 
 ## Sistema visual
@@ -91,13 +95,51 @@ A abertura aparece uma vez por aba (`sessionStorage`), em qualquer tela.
 "Recolher a tinta", no Início, volta à folha em branco. Com "reduzir movimento"
 ligado no aparelho, a troca é imediata.
 
+## Editor
+
+**Princípio: sem modos escondidos.** Arrastar no papel vazio cria um cômodo,
+arrastar uma coisa move essa coisa, dois dedos aproximam e deslizam. O único modo
+é o de portas, que tem aviso na tela e botão "Pronto".
+
+- **Cômodos nunca se sobrepõem.** Ao esbarrar em um vizinho, o cômodo para na
+  parede dele. Não existe estado de erro para a pessoa consertar.
+- **Encaixe:** grade de 25 cm, e antes dela as paredes por perto, inclusive as do
+  andar de baixo. Lado mínimo de 1 m; um risco menor que isso é ignorado.
+- **Alças só no meio dos lados.** Nos cantos elas roubavam o gesto mais comum, que
+  é riscar um cômodo a partir do canto do anterior.
+- **O que está dentro vai junto:** mover um cômodo leva móveis e escadas; apagar,
+  apaga. A porta é do primeiro cômodo em `liga`, anda com ele e, se ele for
+  apagado, fica para o vizinho. Duas portas no mesmo vão viram uma.
+- **Modelos prontos** já vêm mobiliados e se encostam sozinhos na casa, sempre com
+  uma parede em comum onde caiba uma porta.
+- **O editor só cria retângulos.** O modelo de dados aceita cômodos em L, mas
+  `cabe`, `caixaDoComodo` e redimensionar tratam o cômodo pela caixa em volta.
+- **Desfazer:** cada arrasto conta como um passo, até 200, só enquanto a página
+  está aberta. O desfazer leva ao andar em que a mudança foi feita.
+- **Durante um arrasto** nada é gravado: o desenho mostra um *rascunho*, sempre
+  calculado a partir dos dados do começo do gesto.
+- **A folha cancela o `touchstart`** de propósito. Sem isso, o Chrome engole o
+  primeiro toque em um botão depois de um arrasto solto em movimento.
+- **Teclado:** Enter passa de um item a outro, setas movem, Shift e setas mudam o
+  tamanho, Delete apaga, Ctrl+Z e Ctrl+Shift+Z desfazem e refazem.
+
+## Salvamento
+
+`src/casa/loja.ts` grava a casa em `localStorage` a cada mudança, com um número de
+versão. Se o formato mudar, aumente `VERSAO` e converta a versão antiga em
+`lerGuardado`: hoje, um conteúdo de versão desconhecida é separado em
+`mapa-da-casa:casa:ilegivel` e a casa começa vazia. Abas abertas ao mesmo tempo se
+atualizam. Se o aparelho não deixar gravar, o editor avisa.
+
 ## Modelo de dados
 
 Definido e comentado em `src/tipos/index.ts`.
 
 ```
 Casa ─┬─ Andar ─┬─ Comodo
-      │         └─ Porta (liga dois cômodos, ou um cômodo e o lado de fora)
+      │         ├─ Porta (liga dois cômodos, ou um cômodo e o lado de fora)
+      │         ├─ Escada (vai deste andar ao de cima)
+      │         └─ Movel
       └─ Morador ── Presenca (em casa, fora ou desconhecida)
 ```
 
@@ -110,24 +152,28 @@ Casa ─┬─ Andar ─┬─ Comodo
 - **Cômodo é um polígono**, para aceitar cômodos em L.
 - **Paredes não são guardadas:** saem dos contornos. A porta guarda centro,
   ângulo e largura.
+- **Escada é uma coisa só para os dois andares:** pertence ao de baixo e aparece
+  no mesmo lugar no de cima. Não é um tipo de cômodo.
+- **Móveis não apontam para o cômodo:** estão nele se o centro cair dentro. O
+  tamanho vem do catálogo, pelo tipo.
+- **Níveis dos andares são seguidos** e sempre há um térreo (0). Apagar um andar do
+  meio fecha o buraco.
 - **Presença não guarda histórico**, só a situação atual e desde quando. Em casa
   sem cômodo conhecido é um estado válido.
 
 ## Próximas etapas (sugestão)
 
-1. **Editor:** andares, cômodos e portas, com encaixe na grade, desfazer e
-   refazer. Guardar no próprio aparelho.
-2. **Moradores:** criar, editar e remover; escolher a tinta.
-3. **Mapa:** desenhar a casa real com o mesmo traço, trocar de andar, zoom e
-   arrastar; presença marcada à mão.
-4. **Login e casa compartilhada.**
-5. **Localização**, por último.
+1. **Moradores:** criar, editar e remover; escolher a tinta.
+2. **Mapa:** zoom e arrastar (dá para reusar `editor/vista.ts`); presença marcada
+   à mão, com a chama no cômodo.
+3. **Login e casa compartilhada.**
+4. **Localização**, por último.
 
 ## Em aberto
 
-- **Escadas:** hoje são um cômodo do tipo `escada`, sem ligação entre andares.
-  Decidir no editor se é preciso guardar essa ligação.
-- **Passo da grade** do editor (sugestão: 25 cm).
+- **Cômodos em L, janelas e tamanho dos móveis:** ficaram fora do editor.
+- **Cópia de segurança:** a casa só existe neste navegador. Limpar os dados do site
+  apaga tudo, até haver login ou um jeito de exportar.
 - **Onde guardar os dados** quando houver mais de um aparelho.
 - **Privacidade, a decidir antes da localização:** a proposta é cada pessoa ligar
   a própria presença, poder pausá-la quando quiser, e ninguém ver histórico.
