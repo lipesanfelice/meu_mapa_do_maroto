@@ -57,6 +57,8 @@ minutos e precisa de internet; as outras, segundos. Para parar, feche a janela p
 Assim já dá para desenhar a casa, que fica guardada só naquele navegador. Contas, moradores e
 recados precisam do Supabase, no próximo passo.
 
+Quer usar no telefone? Veja [Usar no celular](#usar-no-celular).
+
 ## Usar com a família
 
 Siga os guias nesta ordem. Os planos grátis bastam para começar.
@@ -66,6 +68,49 @@ Siga os guias nesta ordem. Os planos grátis bastam para começar.
 | 1. Criar o banco de dados e as contas | [SUPABASE.md](SUPABASE.md) | 15 min |
 | 2. Pôr o app no ar e instalar nos aparelhos | [PUBLICAR.md](PUBLICAR.md) | 10 min |
 | 3. Receber recados com o app fechado (opcional) | [NOTIFICACOES.md](NOTIFICACOES.md) | 10 min |
+
+## Usar no celular
+
+No celular não se baixa nada: o mapa abre por um endereço na internet e depois vira um ícone na
+tela, como os outros apps. Os arquivos `iniciar-*` são só para o computador.
+
+**Antes, uma vez só:** quem cuida da casa precisa pôr o app no ar, com os passos 1 e 2 da tabela
+acima. Sem isso, o endereço ainda não abre. Neste projeto ele será:
+
+```
+https://lipesanfelice.github.io/meu_mapa_do_maroto/
+```
+
+### Android
+
+1. Abra o endereço no **Chrome**.
+2. Vá em **Mapa**, toque no botão de ajustes e em **Instalar**. Se o botão não aparecer, use o menu
+   ⋮ do Chrome e **Adicionar à tela inicial**.
+3. Abra pelo ícone novo e entre na sua conta em **Moradores**.
+
+### iPhone e iPad
+
+1. Abra o endereço no **Safari**.
+2. Toque em **Compartilhar** (o quadrado com a seta para cima) e em **Adicionar à Tela de Início**.
+3. Abra pelo ícone novo e entre na sua conta em **Moradores**, mesmo que já tenha entrado no Safari:
+   os dois não dividem a conta.
+
+### Quem recebeu um convite
+
+Abra o link do convite no celular, crie a sua conta e escolha seu nome, sua cor e sua pegada. Só
+depois instale, como acima.
+
+### No dia a dia
+
+- **Mexer no mapa:** dois dedos para aproximar, um dedo para arrastar.
+- **Marcar um cômodo sem abrir o app:** aponte a câmera para a etiqueta com o QR code ou, se ela for
+  NFC, encoste o celular.
+- **Receber recados com o app fechado:** no mapa, **Ajustes → Notificações → Ligar notificações**.
+  Antes, quem cuida da casa segue o [NOTIFICACOES.md](NOTIFICACOES.md). No iPhone, só funciona com o
+  app instalado e o iOS 16.4 ou mais novo.
+- **Dizer "em casa" ou "fora" sozinho:** em **Moradores → Ligar localização**. Só se atualiza com o
+  mapa aberto na tela.
+- **Sem internet:** o app abre e mostra a planta. Recados precisam de internet.
 
 ## Como usar
 
