@@ -26,6 +26,10 @@ jobs:
     steps:
       - name: Conferir os dois valores do Supabase
         run: |
+          if [ -z "$VITE_SUPABASE_URL$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::Publicando sem o Supabase: dá para desenhar a casa, mas não há contas, moradores nem recados. Para ligar, veja o passo 2 do PUBLICAR.md."
+            exit 0
+          fi
           case "$VITE_SUPABASE_URL" in
             https://*) ;;
             *) echo "::error::Falta a variável VITE_SUPABASE_URL, ou ela não começa com https://. Veja o passo 2 do PUBLICAR.md."; exit 1 ;;

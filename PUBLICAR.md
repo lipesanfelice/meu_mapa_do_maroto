@@ -14,6 +14,13 @@ https://lipesanfelice.github.io/meu_mapa_do_maroto/
 continuar, em **Settings → General → Repository name**, e troque o endereço nos passos
 abaixo. Depois de instalar o app e imprimir etiquetas, mudar dá trabalho.
 
+## Só quer ver o mapa abrir?
+
+Dá para publicar antes de mexer no Supabase: faça só os passos **3** e **4**. O mapa abre em
+qualquer aparelho e dá para desenhar a casa, que fica guardada só naquele navegador. Contas,
+moradores, recados, visitas e quadro não funcionam ainda. Depois, faça os passos 1 e 2 e publique
+de novo: ao criar a sua conta no mesmo navegador, a planta desenhada vai junto.
+
 ## 1. Ter o Supabase pronto
 
 Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. Os **cinco** arquivos SQL do passo 2
@@ -32,7 +39,8 @@ repository variable**. Crie duas:
 
 Os dois são públicos: vão dentro do app, e quem protege a casa são as regras do banco. **A
 chave secreta (`sb_secret_...` ou `service_role`) nunca entra aqui.** Se a chave não for
-a certa, a publicação para e avisa.
+a certa, ou faltar só um dos dois, a publicação para e avisa. Sem nenhum dos dois, o app vai ao ar
+com as contas desligadas.
 
 ## 3. Ligar o GitHub Pages
 
@@ -120,7 +128,7 @@ Precisa do quinto arquivo SQL do [SUPABASE.md](SUPABASE.md). O tablet **não** e
 | Erro logo em "Conferir os dois valores" | Passo 2: nome escrito diferente, ou valor criado na aba **Secrets** em vez de **Variables**. |
 | Erro em "configure-pages" ou "deploy-pages" | Passo 3. |
 | "Branch is not allowed to deploy" | Em **Settings → Environments → github-pages**, libere o branch que você está publicando. |
-| Página 404 | Confira a barra no fim do endereço e espere uns minutos na primeira vez. |
+| Página 404 | O app ainda não foi publicado: faça os passos 3 e 4. Se já fez, confira a barra no fim do endereço e espere uns minutos na primeira vez. |
 | "As contas estão desligadas" | O app foi publicado sem os valores. Confira o passo 2 e publique de novo. |
 | O e-mail de confirmação abre `localhost` | Passo 5. |
 | O céu não mostra o tempo | Falta escolher a cidade, ou o Open-Meteo não respondeu. O mapa segue o relógio e tenta de novo sozinho. |

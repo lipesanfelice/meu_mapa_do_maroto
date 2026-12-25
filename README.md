@@ -75,7 +75,8 @@ No celular não se baixa nada: o mapa abre por um endereço na internet e depois
 tela, como os outros apps. Os arquivos `iniciar-*` são só para o computador.
 
 **Antes, uma vez só:** quem cuida da casa precisa pôr o app no ar, com os passos 1 e 2 da tabela
-acima. Sem isso, o endereço ainda não abre. Neste projeto ele será:
+acima. Até lá, o endereço mostra **erro 404**. Para só ver o mapa abrir, sem contas, bastam os
+passos 3 e 4 do [PUBLICAR.md](PUBLICAR.md). Neste projeto o endereço será:
 
 ```
 https://lipesanfelice.github.io/meu_mapa_do_maroto/
