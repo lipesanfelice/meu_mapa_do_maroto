@@ -46,6 +46,9 @@ com as contas desligadas.
 
 **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 
+A lista costuma vir em **Deploy from a branch**. Não deixe assim: o GitHub publicaria o código cru,
+e o endereço abriria uma página em branco.
+
 ## 4. Publicar
 
 Aba **Actions → Publicar o mapa → Run workflow**. Leva uns 2 minutos. Com o sinal
@@ -128,6 +131,7 @@ Precisa do quinto arquivo SQL do [SUPABASE.md](SUPABASE.md). O tablet **não** e
 | Erro logo em "Conferir os dois valores" | Passo 2: nome escrito diferente, ou valor criado na aba **Secrets** em vez de **Variables**. |
 | Erro em "configure-pages" ou "deploy-pages" | Passo 3. |
 | "Branch is not allowed to deploy" | Em **Settings → Environments → github-pages**, libere o branch que você está publicando. |
+| Página em branco | Passo 3: a opção está em **Deploy from a branch**. Troque para **GitHub Actions** e repita o passo 4. |
 | Página 404 | O app ainda não foi publicado: faça os passos 3 e 4. Se já fez, confira a barra no fim do endereço e espere uns minutos na primeira vez. |
 | "As contas estão desligadas" | O app foi publicado sem os valores. Confira o passo 2 e publique de novo. |
 | O e-mail de confirmação abre `localhost` | Passo 5. |
