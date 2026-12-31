@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "juntar-sql": "node scripts/juntar-sql.mjs",
     "test": "vitest run --project app",
     "test:banco": "vitest run --project banco"
   },

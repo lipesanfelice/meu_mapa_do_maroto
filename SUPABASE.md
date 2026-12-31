@@ -15,7 +15,17 @@ convites ou presenças.
 
 ## 2. Preparar o banco
 
-São cinco arquivos, **nesta ordem**:
+**Projeto novo:** é um arquivo só.
+
+1. Abra [`supabase/banco-completo.sql`](supabase/banco-completo.sql) no GitHub e toque no botão de
+   copiar (**Copy raw file**, dois quadradinhos, no alto do arquivo).
+2. No Supabase, abra **SQL Editor** no menu e crie uma consulta nova.
+3. Cole e toque em **Run**. Se ele perguntar se você quer mesmo rodar, confirme.
+4. Deve aparecer "Success. No rows returned". Se aparecer "already exists", o banco já estava
+   pronto, e nada mudou.
+
+**Já tinha rodado algum arquivo antes?** Então não use o completo: rode só os que faltam, um por
+vez, **nesta ordem**:
 
 1. [`supabase/migrations/20261224130000_casa_compartilhada.sql`](supabase/migrations/20261224130000_casa_compartilhada.sql):
    casas, convites e as regras que protegem cada casa (Row Level Security).
@@ -28,11 +38,7 @@ São cinco arquivos, **nesta ordem**:
 5. [`supabase/migrations/20261228120000_casa_completa.sql`](supabase/migrations/20261228120000_casa_completa.sql):
    quadro na parede, visitas e enfeites de época.
 
-Para cada um: abra **SQL Editor** no menu, crie uma consulta nova, copie **todo** o
-conteúdo, cole e toque em **Run**. Deve aparecer "Success. No rows returned".
-
-**Já tinha rodado os primeiros?** Rode só os que faltam. Rode cada arquivo uma vez só; se
-repetir, ele para com "already exists" sem estragar nada. Sem o segundo, o app não mostra
+Rode cada arquivo uma vez só; se repetir, ele para com "already exists" sem estragar nada. Sem o segundo, o app não mostra
 as presenças. Sem o terceiro, o mapa funciona como antes, e só o correio avisa que falta
 preparar o banco. Sem o quarto, o céu segue só o relógio, e não dá para guardar a cidade
 nem os animais. Sem o quinto, não há quadro nem visitas, e o Natal segue só o calendário.
@@ -57,7 +63,7 @@ Aproveite e ponha **8** em "Minimum password length", o mesmo que o app pede.
 
 Em **Authentication → URL Configuration**:
 
-- **Site URL:** o endereço do app. Enquanto só testa, `http://localhost:5173`.
+- **Site URL:** o endereço do app no ar. Enquanto só testa no computador, `http://localhost:5173`.
 - **Redirect URLs:** acrescente `http://localhost:5173/**` e, quando houver,
   `https://o-endereco-do-seu-app/**`.
 
@@ -119,7 +125,7 @@ A coruja e o sino já funcionam com o mapa aberto. Para chegarem com ele fechado
 | O que aparece | O que fazer |
 | --- | --- |
 | "As contas estão desligadas" | Falta o `.env.local`, ou o app não foi reiniciado depois dele. No ar, faltam as variáveis na hospedagem. |
-| "O banco ainda não foi preparado", ou todos "sem informação" | Passo 2: confira se rodou os cinco arquivos. |
+| "O banco ainda não foi preparado", ou todos "sem informação" | Passo 2: confira se rodou o arquivo do banco. |
 | "O envio de e-mails deste app ainda não está pronto" | Passo 3: desligue a confirmação ou configure o SMTP. |
 | O link do e-mail abre outro endereço | Passo 4. |
 | Tudo parou depois de um tempo sem uso | No plano grátis o Supabase pausa projetos parados. Reative no painel. |

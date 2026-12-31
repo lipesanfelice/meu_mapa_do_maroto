@@ -23,8 +23,8 @@ de novo: ao criar a sua conta no mesmo navegador, a planta desenhada vai junto.
 
 ## 1. Ter o Supabase pronto
 
-Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. Os **cinco** arquivos SQL do passo 2
-precisam ter sido rodados: sem o segundo, o mapa não mostra ninguém, sem o terceiro não
+Siga o [SUPABASE.md](SUPABASE.md) até o passo 3. O banco do passo 2 precisa
+estar pronto. Se você rodou os arquivos um a um, confira os cinco: sem o segundo, o mapa não mostra ninguém, sem o terceiro não
 há coruja, sino nem selos, sem o quarto não há cidade no céu nem animais, e sem o quinto não há quadro nem visitas.
 
 ## 2. Dar ao GitHub os dois valores do Supabase

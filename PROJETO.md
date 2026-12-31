@@ -237,6 +237,8 @@ O passo a passo para configurar está em `SUPABASE.md`.
 
 Quem olha de fora (quadro ou visita) não entra nesta tabela: veja "Quadro e visitas".
 
+- **Ao criar um arquivo em `supabase/migrations`,** rode `npm run juntar-sql`: ele refaz o
+  `banco-completo.sql`, que quem começa cola de uma vez. Um teste avisa se esquecer.
 - **Ao criar uma tabela nova:** ligue o RLS, tire as permissões padrão, conceda só
   o necessário a `authenticated` e acrescente a tabela ao teste de isolamento. Um
   teste já falha se alguma tabela pública ficar sem RLS.
