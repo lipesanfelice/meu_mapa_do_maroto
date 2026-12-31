@@ -21,8 +21,10 @@ jobs:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     env:
-      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      # Os dois valores são públicos: vão dentro do app. As variáveis do repositório
+      # valem mais; uma cópia do projeto não usa o banco desta casa.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || (github.repository == 'lipesanfelice/meu_mapa_do_maroto' && 'https://kaepqbfsiucaytbqwzew.supabase.co') || '' }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || (github.repository == 'lipesanfelice/meu_mapa_do_maroto' && 'sb_publishable_NThyz0BtEU8t5MCrTr4dFg_lygoTlvR') || '' }}
     steps:
       - name: Conferir os dois valores do Supabase
         run: |

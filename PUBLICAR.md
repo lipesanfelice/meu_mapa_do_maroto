@@ -29,6 +29,9 @@ há coruja, sino nem selos, sem o quarto não há cidade no céu nem animais, e 
 
 ## 2. Dar ao GitHub os dois valores do Supabase
 
+**Neste repositório já está feito:** os valores estão em `.github/workflows/publicar.yml`. Só siga
+este passo em uma cópia do projeto, ou para trocar de banco.
+
 No repositório: **Settings → Secrets and variables → Actions → aba Variables → New
 repository variable**. Crie duas:
 
