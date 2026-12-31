@@ -74,13 +74,12 @@ Siga os guias nesta ordem. Os planos grátis bastam para começar.
 No celular não se baixa nada: o mapa abre por um endereço na internet e depois vira um ícone na
 tela, como os outros apps. Os arquivos `iniciar-*` são só para o computador.
 
-**Antes, uma vez só:** quem cuida da casa precisa pôr o app no ar, com os passos 1 e 2 da tabela
-acima. Até lá, o endereço mostra **erro 404**. Para só ver o mapa abrir, sem contas, bastam os
-passos 3 e 4 do [PUBLICAR.md](PUBLICAR.md). Neste projeto o endereço será:
+O app desta casa já está no ar:
 
-```
-https://lipesanfelice.github.io/meu_mapa_do_maroto/
-```
+**<https://lipesanfelice.github.io/meu_mapa_do_maroto/>**
+
+Em uma cópia do projeto, o endereço é outro, e só abre depois dos passos 1 e 2 da tabela acima. Até
+lá, ele mostra **erro 404**.
 
 ### Android
 

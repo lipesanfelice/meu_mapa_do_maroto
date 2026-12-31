@@ -32,7 +32,7 @@ Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
 | Enfeites de época | Natal, pelo calendário ou por escolha do dono |
 | Notificações | prontas; o envio por Google e Apple ainda não foi testado de verdade |
 | Instalar (PWA) | pronto; conferido no Chromium, falta conferir em aparelhos de verdade |
-| Publicação | fluxo manual para o GitHub Pages, em `.github/workflows/publicar.yml` |
+| Publicação | no ar em <https://lipesanfelice.github.io/meu_mapa_do_maroto/>, com o Supabase ligado; publicar é manual, em `.github/workflows/publicar.yml` |
 | Guardar dados | Supabase, com cópia no aparelho; sem login, só no aparelho |
 
 ## Regras que valem sempre
