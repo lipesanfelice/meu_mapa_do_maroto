@@ -84,6 +84,13 @@ const SONS = {
   sino: (t: number) => {
     for (const em of [t, t + 0.42]) for (const [razao, volume, dura] of [[1, 0.13, 1.5], [2.01, 0.09, 1.1], [2.74, 0.07, 0.8], [4.12, 0.045, 0.45], [5.4, 0.03, 0.25]] as const) gota(em, 587 * razao, 586 * razao, dura, volume)
   },
+  /** Fogos ao longe: três estouros graves, cada um com o seu crepitar. */
+  fogos: (t: number) => {
+    for (const [em, tom] of [[0, 170], [0.55, 210], [0.95, 150]] as const) {
+      sopro(t + em, 0.4, tom, 'lowpass', 0.8)
+      for (let i = 0; i < 6; i++) sopro(t + em + 0.16 + i * 0.05 + (i % 3) * 0.02, 0.03, 2600 + (i % 4) * 600, 'bandpass', 0.09 - i * 0.01, 2)
+    }
+  },
   /** O sinete na cera: um baque macio e o estalo ao soltar. */
   selo: (t: number) => { sopro(t, 0.14, 210, 'lowpass', 0.8); sopro(t + 0.2, 0.05, 1900, 'bandpass', 0.12, 2) },
   /** Encontrou quem procurava. */

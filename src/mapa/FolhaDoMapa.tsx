@@ -12,6 +12,8 @@ import { RosaDosVentos } from '../desenho/RosaDosVentos'
 import { useTamanho } from '../desenho/useTamanho'
 import { IconeMais, IconeMenos, IconeVerTudo } from '../editor/icones'
 import { ArvoreDeNatal, Festa, NeveDeEnfeite } from '../epoca/Festa'
+import { Contagem, FogosDeAnoNovo, Tacas } from '../epoca/AnoNovo'
+import { useVirada } from '../epoca/virada'
 import { nevaDeEnfeite, type Tema } from '../epoca/epoca'
 import { ancorar, paraTela, type Vista } from '../editor/vista'
 import { PlantaDoAndar } from '../planta/PlantaDoAndar'
@@ -76,7 +78,8 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
 
   const posicoes = useRef<NaTela>(new Map())
   const bichosNaTela = useRef<BichosNaTela>(new Map())
-  const quieto = useDescanso(60_000, fixo ? JSON.stringify(pessoas.map((p) => p.alvo)) : undefined)
+  const virada = useVirada(tema)
+  const quieto = useDescanso(60_000, `${virada?.pulso ?? ''}${fixo ? JSON.stringify(pessoas.map((p) => p.alvo)) : ''}`)
   useEffect(abrirCeu, [])
   const tocar = (cm: Ponto) => {
     if (!escolhe) return
@@ -120,14 +123,16 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
   const acesos = useMemo(() => JSON.parse(comGente) as ComodoId[], [comGente])
   const dormindo = useMemo(() => selos.filter((s) => s.tipo === 'dormindo').map((s) => s.comodoId), [selos])
   const fase = ceu?.fase
+  const anoNovo = virada !== null
   const luz = useMemo(
     () => (
       <>
         {fase && <Clarao dados={dados} andarId={andarId} acesos={acesos} fase={fase} tamanho={tamanho} />}
         {tema && <ArvoreDeNatal dados={dados} andarId={andarId} tamanho={tamanho} />}
+        {anoNovo && <Tacas dados={dados} andarId={andarId} tamanho={tamanho} />}
       </>
     ),
-    [dados, andarId, acesos, fase, tema, tamanho],
+    [dados, andarId, acesos, fase, tema, anoNovo, tamanho],
   )
   const [tapados, setTapados] = useState<Caixa[]>([])
   const medirBotoes = useCallback(() => {
@@ -168,6 +173,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
     <div ref={moldura} className={`mapa__folha${baixa ? ' mapa__folha--baixa' : ''}`} data-quieto={quieto} onKeyDown={fixo ? undefined : aoTeclar}>
       {ceu && largura > 0 && <Ceu largura={Math.round(largura)} altura={Math.round(altura)} fase={ceu.fase} tempo={ceu.tempo} sul={(ceu.cidade?.latitude ?? -1) < 0} dia={Math.floor(Date.now() / DIA) * DIA} />}
       {nevaDeEnfeite(tema, ceu?.tempo ?? null) && <NeveDeEnfeite />}
+      {virada && largura > 0 && <FogosDeAnoNovo largura={Math.round(largura)} altura={Math.round(altura)} quantos={virada.fogos} noite={fase === 'noite'} />}
       <svg
         ref={svg}
         className="mapa__planta"
@@ -228,6 +234,7 @@ export function FolhaDoMapa({ dados, andarId, nomeDoAndar, pessoas, escolhe, com
         <BotaoRedondo nome="Aproximar" aoTocar={() => zoom(1.5)}><IconeMais /></BotaoRedondo>
         <BotaoRedondo nome="Ver a casa toda" desligado={afastada} aoTocar={() => voar(null)}><IconeVerTudo /></BotaoRedondo>
       </div>}
+      {virada && <Contagem virada={virada} />}
       {children}
     </div>
   )

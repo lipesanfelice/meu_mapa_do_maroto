@@ -8,7 +8,7 @@ import { sorteio } from '../desenho/traco'
 import { vagasDoComodo } from '../mapa/vagas'
 import { trechosCheios } from '../planta/PlantaDoAndar'
 import { nomeNoComodo } from '../planta/nome'
-import { LADO_DE_FORA, type AndarId, type DadosDaCasa, type Ponto } from '../tipos'
+import { LADO_DE_FORA, type AndarId, type DadosDaCasa, type Ponto, type TipoDeComodo } from '../tipos'
 import { cantoLivre } from '../vivo/animais'
 import type { Tempo } from '../vivo/ceu'
 
@@ -110,15 +110,20 @@ export function enfeitar(d: DadosDaCasa, andarId: AndarId, tamanho: number): Enf
   return { fio, lampadas, neve, guirlandas }
 }
 
-/** Uma árvore por casa, na primeira sala, fora do lugar de quem chega primeiro. */
-export function lugarDaArvore(d: DadosDaCasa, andarId: AndarId, tamanho: number): Ponto | null {
-  const sala = d.comodos.find((c) => c.tipo === 'sala')
+/** Uma árvore por casa, na primeira sala. */
+export const lugarDaArvore = (d: DadosDaCasa, andarId: AndarId, tamanho: number) => lugarNoComodo(d, andarId, tamanho, 'sala', 24)
+/** E, no Ano Novo, um par de taças na primeira cozinha. */
+export const lugarDasTacas = (d: DadosDaCasa, andarId: AndarId, tamanho: number) => lugarNoComodo(d, andarId, tamanho, 'cozinha', 31)
+
+/** Um canto livre do primeiro cômodo desse tipo, fora do lugar de quem chega primeiro. */
+function lugarNoComodo(d: DadosDaCasa, andarId: AndarId, tamanho: number, tipo: TipoDeComodo, semente: number): Ponto | null {
+  const sala = d.comodos.find((c) => c.tipo === tipo)
   if (sala?.andarId !== andarId) return null
   const moveis = d.moveis.filter((m) => m.andarId === andarId).map(caixaDoMovel)
   const portas = d.portas.filter((p) => p.liga.includes(sala.id)).map(({ centro: c, largura: v }) => ({ x: c.x - v * 0.8, y: c.y - v * 0.8, l: v * 1.6, a: v * 1.6 }))
   const { lado, pontos } = vagasDoComodo(caixaDoComodo(sala), 1, tamanho, moveis, nomeNoComodo(sala, 34 / tamanho, moveis).caixa, portas)
   const pessoa = { x: pontos[0]!.x - lado / 2, y: pontos[0]!.y - lado / 2, l: lado, a: lado }
-  return cantoLivre(d, sala, tamanho * 1.2, 24, [pessoa, ...portas])
+  return cantoLivre(d, sala, tamanho * 1.2, semente, [pessoa, ...portas])
 }
 
 /** Neve acumulada sobre uma parede, de `de` a `ate`. */

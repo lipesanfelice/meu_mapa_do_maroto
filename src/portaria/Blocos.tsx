@@ -143,7 +143,7 @@ export function BlocoDaEpoca() {
   return (
     <section className="bloco">
       <h2>Enfeites de época</h2>
-      <p>O mapa se enfeita sozinho, para toda a casa. O Natal vai de 1º de dezembro a 6 de janeiro.{hoje && tema === null && ` Hoje é tempo de ${EPOCAS[hoje].nome}.`}</p>
+      <p>O mapa se enfeita sozinho, para toda a casa. O Natal vai de 1º de dezembro a 6 de janeiro, e na virada do ano há também fogos, confete e contagem regressiva.{hoje && tema === null && ` Hoje é tempo de ${EPOCAS[hoje].nome}.`}</p>
       <fieldset className="escolha" disabled={ocupado}>
         <legend className="so-leitor">Enfeites</legend>
         {opcoes.map((o) => (

@@ -19,6 +19,8 @@ ser instalado como app.
 - **Quadro na parede:** um tablet mostra o mapa o tempo todo, só para olhar.
 - **Visitas:** um link que expira sozinho mostra o mapa a quem não tem conta.
 - **Natal:** neve, luzes, guirlanda e árvore, de 1º de dezembro a 6 de janeiro.
+- **Ano Novo:** em 31 de dezembro e 1º de janeiro somam-se fogos, confete e taças na cozinha, com
+  contagem regressiva nos últimos dez segundos do ano.
 
 Toda a arte é original e desenhada por código, em SVG.
 
@@ -138,7 +140,7 @@ depois instale, como acima.
 - **Etiquetas dos cômodos:** imprima os QR codes, depois de publicar o app.
 - **Céu da casa:** escolha a cidade do tempo.
 - **Visitas** e **Quadro na parede:** crie os links e encerre quando quiser.
-- **Enfeites de época:** siga o calendário, deixe o Natal ligado ou tire os enfeites.
+- **Enfeites de época:** siga o calendário, deixe o Natal ligado ou tire os enfeites (os do Ano Novo também).
 
 ## Para quem vai mexer no código
 

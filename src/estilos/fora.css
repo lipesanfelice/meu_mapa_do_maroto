@@ -179,3 +179,128 @@
   from { transform: scale(0.94) rotate(-4deg); }
   to { transform: scale(1.12) rotate(4deg); }
 }
+
+/* ---- Ano Novo: fogos, confete e contagem ---- */
+
+.fogos {
+  --brasa-0: #a8321b;
+  --brasa-1: #96660a;
+  --brasa-2: #2c6a54;
+  --brasa-3: #33568c;
+}
+
+.fogos[data-noite='true'] {
+  --brasa-0: #ff9a7a;
+  --brasa-1: #ffd766;
+  --brasa-2: #8fe0b8;
+  --brasa-3: #a9c8ff;
+}
+
+.fogos svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* Losangos e tirinhas, que caem de lado para não se confundirem com a neve. */
+.fogos__confete {
+  position: absolute;
+  inset: -160px 0 0 -160px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg stroke='%232f1c0e' stroke-width='.6'%3E%3Cpath fill='%23e9b93a' d='m20 18 5 4-3 6-6-4zM118 96l6 2-2 7-6-3z'/%3E%3Cpath fill='%23b3341c' d='m72 44 7 1-1 4-7-1zM36 126l4 5-4 4-4-5z'/%3E%3Cpath fill='%232f7a5f' d='m134 30 4 5-4 4-4-5z'/%3E%3Cpath fill='%233b63a0' d='m88 138 7-2 1 4-7 2z'/%3E%3C/g%3E%3C/svg%3E");
+  animation: cair-confete 9s steps(72) infinite;
+}
+
+@keyframes cair-confete {
+  to { transform: translate(160px, 160px); }
+}
+
+.fogo {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.fogo circle {
+  stroke: none;
+}
+
+.fogo--0 { stroke: var(--brasa-0); fill: var(--brasa-0); }
+.fogo--1 { stroke: var(--brasa-1); fill: var(--brasa-1); }
+.fogo--2 { stroke: var(--brasa-2); fill: var(--brasa-2); }
+.fogo--3 { stroke: var(--brasa-3); fill: var(--brasa-3); }
+
+.fogo__miolo {
+  stroke: var(--brasa-1);
+}
+
+.fogo--1 .fogo__miolo {
+  stroke: var(--brasa-0);
+}
+
+.fogo__subida {
+  fill: none;
+  opacity: 0;
+  animation: subir-fogo 5.2s steps(6) var(--espera) infinite;
+}
+
+.fogo__estouro {
+  opacity: 0.9;
+  animation: estourar 5.2s steps(7) var(--espera) infinite;
+}
+
+@keyframes subir-fogo {
+  0% { transform: translateY(90px); opacity: 0; }
+  2% { opacity: 1; }
+  13% { transform: translateY(0); opacity: 0.9; }
+  14%, to { transform: translateY(0); opacity: 0; }
+}
+
+@keyframes estourar {
+  0%, 12% { transform: scale(0.08); opacity: 0; }
+  14% { transform: scale(0.2); opacity: 1; }
+  34% { transform: scale(1); opacity: 1; }
+  62% { transform: scale(1.12) translateY(5px); opacity: 0; }
+  to { transform: scale(1.12); opacity: 0; }
+}
+
+.contagem {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.contagem strong {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--tinta);
+  background: var(--papel-claro);
+  box-shadow: 0 6px 26px rgb(28 18 11 / 0.35);
+  color: var(--tinta);
+  font: 400 clamp(5rem, 24vmin, 10rem)/1 var(--letra-titulo);
+  animation: aparecer-numero 0.35s ease-out;
+}
+
+.contagem__numero {
+  width: 1.7em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.contagem .contagem__brinde {
+  max-width: calc(100% - 24px);
+  padding: 0.35em 0.7em;
+  font-size: clamp(2.6rem, 13vmin, 6rem);
+  text-align: center;
+}
+
+@keyframes aparecer-numero {
+  from { transform: scale(1.35); opacity: 0; }
+}
+
+.ano-novo {
+  order: 3;
+  padding: 0 8px 2px;
+  font: 400 1.35rem/1.25 var(--letra-titulo);
+}

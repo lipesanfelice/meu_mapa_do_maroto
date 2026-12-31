@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { MODELOS } from '../casa/catalogo'
 import { caixaDoComodo, casaNova, criarDoModelo } from '../casa/operacoes'
 import { contem } from '../casa/geometria'
-import { enfeitar, lugarDaArvore, temaDaCasa, temaDoDia } from './epoca'
+import { enfeitar, lugarDaArvore, lugarDasTacas, temaDaCasa, temaDoDia } from './epoca'
 
 const em = (mes: number, dia: number) => new Date(2026, mes - 1, dia, 12).getTime()
 
@@ -30,6 +30,7 @@ test('as luzes ficam do lado de fora da casa, e a árvore dentro da sala, sempre
   const p = lugarDaArvore(d, andar, 60)!
   expect(contem(caixaDoComodo(d.comodos.find((c) => c.tipo === 'sala')!), p)).toBe(true)
   expect(lugarDaArvore(d, andar, 60)).toEqual(p)
+  expect(contem(caixaDoComodo(d.comodos.find((c) => c.tipo === 'cozinha')!), lugarDasTacas(d, andar, 60)!)).toBe(true)
   expect(enfeitar(vazia, vazia.andares[0]!.id, 60)).toEqual({ fio: '', lampadas: [], neve: [], guirlandas: [] })
   expect(lugarDaArvore(vazia, vazia.andares[0]!.id, 60)).toBeNull()
 })

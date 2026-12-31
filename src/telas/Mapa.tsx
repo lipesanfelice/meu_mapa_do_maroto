@@ -17,6 +17,7 @@ import { podeDesenhar, useNuvem } from '../nuvem/nuvem'
 import { usePortaria } from '../portaria/portaria'
 import { visitasNoMapa } from '../portaria/regras'
 import { estouNoComodo, useAgora, usePresencas } from '../presenca/presenca'
+import { AvisoDeAnoNovo } from '../epoca/AnoNovo'
 import { tocar } from '../som/sons'
 import type { AndarId, Comodo, ComodoId, DadosDaCasa, MoradorId } from '../tipos'
 import { explicar, ondeEsta } from '../vivo/animais'
@@ -143,6 +144,7 @@ function MapaDaCasa({ dados }: { dados: DadosDaCasa }) {
         ) : (
           <p className="mapa__sozinho">A sua casa, como está no editor. <Link to="/moradores">Convide quem mora com você</Link> para ver as pessoas aqui.</p>
         )}
+        <AvisoDeAnoNovo tema={tema} />
         {vivo && <Clima ceu={ceu} tema={tema} />}
       </div>
       <FolhaDoMapa

@@ -3,7 +3,8 @@
    gastam menos. Param com "Reduzir animações" e quando ninguém mexe no mapa. */
 
 .ceu,
-.nevada {
+.nevada,
+.fogos {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -173,7 +174,7 @@ g.ceu__nuvem[fill='none'] {
   to { transform: scale(0.6) rotate(18deg); opacity: 0.2; }
 }
 
-.mapa__folha[data-quieto='true'] :is(.ceu, .nevada, .luzes, .festa) * {
+.mapa__folha[data-quieto='true'] :is(.ceu, .nevada, .fogos, .luzes, .festa) * {
   animation-play-state: paused;
 }
 
@@ -313,6 +314,6 @@ i.so-com-altura {
 }
 
 /* A regra geral só encurta as animações; estas não têm fim e virariam um pisca-pisca. */
-[data-movimento='parado'] :is(.ceu, .nevada, .luzes, .festa) * {
+[data-movimento='parado'] :is(.ceu, .nevada, .fogos, .luzes, .festa) * {
   animation: none !important;
 }

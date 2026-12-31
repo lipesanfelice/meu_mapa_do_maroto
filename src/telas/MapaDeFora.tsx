@@ -13,6 +13,7 @@ import { marcar, sair, useCeuDeFora, useFora } from '../portaria/fora'
 import { ateQuando, visitasNoMapa, type Vista } from '../portaria/regras'
 import { useRecargaDaMadrugada, useTelaCheia, useTelaLigada } from '../portaria/telaLigada'
 import { useAgora } from '../presenca/presenca'
+import { AvisoDeAnoNovo } from '../epoca/AnoNovo'
 import { tocar } from '../som/sons'
 import type { AndarId, ComodoId } from '../tipos'
 import { explicar, ondeEsta } from '../vivo/animais'
@@ -119,6 +120,7 @@ export function MapaDaVisita({ vista }: { vista: Vista }) {
           {eu && (!comodo || estouAqui) && <button type="button" className="etiqueta" disabled={ocupado} onClick={() => rodar(() => marcar(null))}>Sair do mapa</button>}
           <Erro>{erro}</Erro>
         </div>
+        <AvisoDeAnoNovo tema={m.tema} />
         {m.vivo && <Clima ceu={m.ceu} tema={m.tema} />}
         <div className="visita__fim">
           <span>Visita {vista.eu.acabaEm && ateQuando(vista.eu.acabaEm, m.agora)}</span>
@@ -209,6 +211,7 @@ export function MapaDoQuadro({ vista }: { vista: Vista }) {
         </header>
         <Pessoas lista={m.lista} />
         <SemNoticias />
+        <AvisoDeAnoNovo tema={m.tema} />
         {m.vivo && <Clima ceu={m.ceu} tema={m.tema} />}
         <div className="quadro__botoes">
           <div className="etiquetas">

@@ -29,7 +29,7 @@ Para pôr no ar, veja `PUBLICAR.md`; para as notificações, `NOTIFICACOES.md`.
 | Comunicação | coruja, sino da casa e selos nas portas, ao vivo |
 | Mapa vivo | céu, velas, reações, nomes mágicos e animais; falta conferir o Open-Meteo de verdade |
 | Quadro e visitas | prontos; falta conferir em um tablet de verdade |
-| Enfeites de época | Natal, pelo calendário ou por escolha do dono |
+| Enfeites de época | Natal, pelo calendário ou por escolha do dono, e Ano Novo por cima |
 | Notificações | prontas; o envio por Google e Apple ainda não foi testado de verdade |
 | Instalar (PWA) | pronto; conferido no Chromium, falta conferir em aparelhos de verdade |
 | Publicação | no ar em <https://lipesanfelice.github.io/meu_mapa_do_maroto/>, com o Supabase ligado; publicar é manual, em `.github/workflows/publicar.yml` |
@@ -432,6 +432,11 @@ nome na regra da tabela.
 
 - **Natal** (1º de dezembro a 6 de janeiro): neve caindo atrás da planta e acumulada nas paredes de
   cima, varal de luzes em volta da casa, guirlanda na porta da rua e árvore na primeira sala.
+- **Ano Novo** (31 de dezembro e 1º de janeiro): soma-se ao tema da casa, sem escolha própria e sem
+  nada no banco; "Sem enfeites" tira os dois. Fogos e confete atrás da planta, taças na primeira
+  cozinha, quanto falta ao lado do mapa, contagem nos últimos dez segundos e votos na virada, com
+  fogos ao longe se os sons estiverem ligados. Vale o relógio do aparelho (`virada.ts`,
+  `AnoNovo.tsx`). De um minuto antes a dez depois da meia-noite o mapa não descansa, nem o quadro.
 - Com chuva ou neve de verdade no céu, a neve de enfeite não cai. Quando cai, a linha do tempo diz
   que é enfeite.
 
