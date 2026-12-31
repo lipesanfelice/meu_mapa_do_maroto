@@ -60,6 +60,13 @@ verde, abra o endereço.
 Nada vai para o ar sozinho: para publicar uma versão nova, repita este passo. Os aparelhos
 pegam a versão nova quando o app é aberto com internet; às vezes leva 10 minutos.
 
+**Para tirar do ar por um tempo:** no mesmo botão **Run workflow**, escolha **fora do ar**. O endereço
+passa a mostrar só um aviso, e o app instalado também, quando for aberto com internet. Para voltar,
+rode de novo com **no ar**. Para desligar também as contas, pause o projeto no Supabase, em
+**Project Settings → General → Pause project**. Nada é apagado, mas há prazo para retomar: um ano no
+plano gratuito, segundo a [documentação](https://supabase.com/docs/guides/platform/free-project-pausing).
+Na volta, retome primeiro o Supabase e depois publique.
+
 ## 5. Dizer ao Supabase o endereço novo
 
 No Supabase, em **Authentication → URL Configuration**:

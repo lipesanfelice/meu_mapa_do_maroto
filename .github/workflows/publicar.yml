@@ -4,6 +4,12 @@ name: Publicar o mapa
 
 on:
   workflow_dispatch:
+    inputs:
+      estado:
+        description: Como o site deve ficar
+        type: choice
+        options: [no ar, fora do ar]
+        default: no ar
 
 permissions:
   contents: read
@@ -27,6 +33,7 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || (github.repository == 'lipesanfelice/meu_mapa_do_maroto' && 'sb_publishable_NThyz0BtEU8t5MCrTr4dFg_lygoTlvR') || '' }}
     steps:
       - name: Conferir os dois valores do Supabase
+        if: inputs.estado != 'fora do ar'
         run: |
           if [ -z "$VITE_SUPABASE_URL$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
             echo "::warning::Publicando sem o Supabase: dá para desenhar a casa, mas não há contas, moradores nem recados. Para ligar, veja o passo 2 do PUBLICAR.md."
@@ -41,13 +48,20 @@ jobs:
             *) echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY precisa ser a chave que começa com sb_publishable_. Nunca use a chave secreta. Veja o passo 2 do PUBLICAR.md."; exit 1 ;;
           esac
       - uses: actions/checkout@v7
+      # Fora do ar: só um aviso. O sw.js continua, para o app instalado também trocar.
+      - if: inputs.estado == 'fora do ar'
+        run: mkdir dist && cp public/* dist/ && cp fora-do-ar/index.html dist/
       - uses: actions/setup-node@v7
+        if: inputs.estado != 'fora do ar'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: inputs.estado != 'fora do ar'
       - run: npm test
+        if: inputs.estado != 'fora do ar'
       - run: npm run build
+        if: inputs.estado != 'fora do ar'
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
